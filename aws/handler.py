@@ -1,6 +1,6 @@
 import base64, json, os
 import boto3
-from solver import record_completed_stop, solve
+from solver import record_completed_stop, solve, storm
 
 table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
 
@@ -69,6 +69,13 @@ def change(state, parts, event):
             raise ValueError
         state["declined"].append([need["id"], need["volunteer_id"]])
         need.update(status="open", volunteer_id=None)
+    elif parts == ["storm"]:
+        storm(state)
+    elif parts == ["reset"]:
+        with open("state.json") as f:
+            fresh = json.load(f)
+        state.clear()
+        state.update(fresh)
     elif parts != ["solve"]:
         raise KeyError
     if parts[-1] != "deliver":

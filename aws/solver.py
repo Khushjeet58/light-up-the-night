@@ -296,3 +296,23 @@ def solve(state, time_limit_seconds=5):
             for stop in urgent_stops),
     }
     return state
+
+
+def storm(state):
+    """Add 15 urgent sample requests and call in backup volunteers."""
+    import random
+    if len(state["needs"]) + 15 > 100:
+        raise ValueError("too many needs")
+    def point():
+        return {"lat": 26.278 + random.uniform(-0.018, 0.018),
+                "lng": 73.018 + random.uniform(-0.022, 0.022)}
+    known = {v["id"] for v in state["volunteers"]}
+    for i in range(1, 5):
+        if f"s{i}" not in known:
+            state["volunteers"].append({"id": f"s{i}", "name": f"Sample backup {i}",
+                **point(), "capacities": {"default": 50}, "available": True})
+    for i in range(15):
+        state["needs"].append({"id": f"n{len(state['needs']) + 1}", **point(),
+            "item": random.choice(["blanket", "sweater", "socks", "jacket"]),
+            "qty": random.randint(3, 8), "priority": 5 if i < 4 else 4,
+            "status": "open", "volunteer_id": None})

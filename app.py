@@ -1,6 +1,6 @@
 import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from aws.solver import record_completed_stop, solve as solve_routes
+from aws.solver import record_completed_stop, solve as solve_routes, storm
 
 with open("state.json") as f:
     state = json.load(f)
@@ -39,6 +39,18 @@ class Handler(SimpleHTTPRequestHandler):
             state["needs"].append({"id": f"n{len(needs) + 1}", "lat": lat, "lng": lng,
                 "item": item, "qty": qty, "priority": priority,
                 "status": "open", "volunteer_id": None})
+            solve()
+        elif parts == ["storm"]:
+            try:
+                storm(state)
+            except ValueError:
+                return self.send_error(400)
+            solve()
+        elif parts == ["reset"]:
+            with open("state.json") as f:
+                fresh = json.load(f)
+            state.clear()
+            state.update(fresh, declined=[])
             solve()
         elif parts == ["solve"]:
             solve()

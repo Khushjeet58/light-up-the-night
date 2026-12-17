@@ -22,7 +22,8 @@
 <header>
   <h1>Light Up the Night</h1>
   <p id="count" aria-live="polite">Loading needs…</p>
-  <p>Tap a light to deliver it. Tap an arc if that volunteer can’t make it. Tap empty map to add a need. Sample data.</p>
+  <p>Tap a light to deliver it. Tap a route if that volunteer drops out. Tap the map to add a need. Sample data.</p>
+  <p style="pointer-events:auto"><button id="storm">Storm</button> <button id="reset">Reset</button></p>
 </header>
 <script>
 const map = new maplibregl.Map({
@@ -33,29 +34,50 @@ const map = new maplibregl.Map({
 });
 // Paste your ApiUrl here after sam deploy (no trailing slash).
 const API = location.hostname === "localhost" ? "" : "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com";
-let needs = [], volunteers = [];
+let needs = [], volunteers = [], routes = [], centres = [], metrics = {};
+function apply(s) {
+  ({ needs, volunteers } = s);
+  routes = s.routes || [];
+  centres = s.donation_centres || [];
+  metrics = s.route_metrics || {};
+}
 const arcs = new deck.MapboxOverlay({ layers: [] });
 map.addControl(arcs);
 
-function drawArcs() {
-  arcs.setProps({ layers: [new deck.ArcLayer({
-    id: "arcs",
-    data: needs.filter(n => n.status === "assigned"),
-    getSourcePosition: n => {
-      const v = volunteers.find(v => v.id === n.volunteer_id);
-      return [v.lng, v.lat];
-    },
-    getTargetPosition: n => [n.lng, n.lat],
-    getSourceColor: [255, 255, 255],
-    getTargetColor: [79, 195, 255],
-    getWidth: 6,
-    pickable: true,
-    onClick: info => {
-      const onDot = map.queryRenderedFeatures([info.x, info.y], { layers: ["core"] }).length;
-      if (!onDot) act(`/assignments/${info.object.id}/cancel`);
+const COLORS = [[255,209,102], [6,214,160], [239,71,111], [180,140,255], [255,255,255], [255,140,66]];
+const tint = id => COLORS[Math.max(0, volunteers.findIndex(v => v.id === id)) % COLORS.length];
+const path = r => r.stops.map(s => [s.lng, s.lat]);
+function along(points, t) {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
+  let left = t * lengths.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i] && lengths[i] > 0) {
+      const f = left / lengths[i];
+      return [0, 1].map(k => points[i][k] + f * (points[i + 1][k] - points[i][k]));
     }
-  })]});
+    left -= lengths[i];
+  }
+  return points[points.length - 1];
 }
+function drawArcs(now = performance.now()) {
+  const t = (now % 12000) / 12000;
+  arcs.setProps({ layers: [
+    new deck.PathLayer({ id: "routes", data: routes, getPath: path,
+      getColor: r => [...tint(r.volunteer_id), 190], getWidth: 5, widthUnits: "pixels",
+      pickable: true,
+      onClick: info => {
+        const onDot = map.queryRenderedFeatures([info.x, info.y], { layers: ["core"] }).length;
+        if (!onDot) act(`/volunteers/${info.object.volunteer_id}/dropout`);
+      } }),
+    new deck.ScatterplotLayer({ id: "centres", data: centres, getPosition: c => [c.lng, c.lat],
+      getFillColor: [120, 255, 160], getRadius: 9, radiusUnits: "pixels" }),
+    new deck.ScatterplotLayer({ id: "movers", data: routes, getPosition: r => along(path(r), t),
+      getFillColor: r => tint(r.volunteer_id), getLineColor: [255, 255, 255], stroked: true,
+      lineWidthMinPixels: 2, getRadius: 8, radiusUnits: "pixels",
+      updateTriggers: { getPosition: now } })
+  ]});
+}
+(function move(now) { if (routes.length) drawArcs(now); requestAnimationFrame(move); })(0);
 const color = ["case", ["==", ["get", "status"], "delivered"], "#ff9d3c", "#4fc3ff"];
 
 function toGeoJSON() {
@@ -69,14 +91,15 @@ function refresh() {
   map.getSource("needs").setData(toGeoJSON());
   drawArcs();
   const lit = needs.filter(n => n.status === "delivered").length;
-  document.getElementById("count").textContent = `${lit} of ${needs.length} streets lit`;
+  document.getElementById("count").textContent = `${lit} of ${needs.length} streets lit · ${((metrics.distance_metres || 0) / 1000).toFixed(1)} km planned · ${metrics.unserved || 0} waiting`;
 }
 
 async function act(path, data) {
+  document.getElementById("count").textContent = "Planning routes…";
   try {
     const res = await fetch(API + path, { method: "POST", body: data && JSON.stringify(data) });
     if (!res.ok) throw new Error(res.status);
-    ({ needs, volunteers } = await res.json());
+    apply(await res.json());
     refresh();
   } catch {
     document.getElementById("count").textContent = "That didn’t save. Is app.py running?";
@@ -102,9 +125,18 @@ map.on("click", e => {
   };
 });
 
+for (const id of ["storm", "reset"]) {
+  const button = document.getElementById(id);
+  button.onclick = async () => {
+    button.disabled = true;
+    await act(`/${id}`);
+    button.disabled = false;
+  };
+}
+
 map.on("load", async () => {
   try {
-    ({ needs, volunteers } = await (await fetch(API + "/state")).json());
+    apply(await (await fetch(API + "/state")).json());
   } catch {
     document.getElementById("count").textContent =
       "Could not load needs. Run: python app.py";
