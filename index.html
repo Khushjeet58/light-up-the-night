@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Up the Night</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/deck.gl@9.0.38/dist.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  html, body, #map { margin: 0; height: 100%; background: #07101f; }
+  header { position: fixed; top: 16px; left: 16px; right: 16px; max-width: 320px;
+    color: #eaf4ff; font-family: "Baloo 2", system-ui, sans-serif;
+    text-shadow: 0 2px 8px #000; pointer-events: none; }
+  h1 { margin: 0; font-size: 2rem; line-height: 1.1; }
+  p { margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<header>
+  <h1>Light Up the Night</h1>
+  <p id="count" aria-live="polite">Loading needs…</p>
+  <p>Tap a light to deliver it. Tap an arc if that volunteer can’t make it. Tap empty map to add a need. Sample data.</p>
+</header>
+<script>
+const map = new maplibregl.Map({
+  container: "map",
+  // Temporary basemap. Swap for your Amazon Location style URL.
+  style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+  center: [73.0180, 26.2800], zoom: 12.5, pitch: 50
+});
+let needs = [], volunteers = [];
+const arcs = new deck.MapboxOverlay({ layers: [] });
+map.addControl(arcs);
+
+function drawArcs() {
+  arcs.setProps({ layers: [new deck.ArcLayer({
+    id: "arcs",
+    data: needs.filter(n => n.status === "assigned"),
+    getSourcePosition: n => {
+      const v = volunteers.find(v => v.id === n.volunteer_id);
+      return [v.lng, v.lat];
+    },
+    getTargetPosition: n => [n.lng, n.lat],
+    getSourceColor: [255, 255, 255],
+    getTargetColor: [79, 195, 255],
+    getWidth: 6,
+    pickable: true,
+    onClick: info => {
+      const onDot = map.queryRenderedFeatures([info.x, info.y], { layers: ["core"] }).length;
+      if (!onDot) act(`/assignments/${info.object.id}/cancel`);
+    }
+  })]});
+}
+const color = ["case", ["==", ["get", "status"], "delivered"], "#ff9d3c", "#4fc3ff"];
+
+function toGeoJSON() {
+  return { type: "FeatureCollection", features: needs.map(n => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [n.lng, n.lat] },
+    properties: { id: n.id, status: n.status }
+  }))};
+}
+function refresh() {
+  map.getSource("needs").setData(toGeoJSON());
+  drawArcs();
+  const lit = needs.filter(n => n.status === "delivered").length;
+  document.getElementById("count").textContent = `${lit} of ${needs.length} streets lit`;
+}
+
+async function act(path, data) {
+  try {
+    const res = await fetch(path, { method: "POST", body: data && JSON.stringify(data) });
+    if (!res.ok) throw new Error(res.status);
+    ({ needs, volunteers } = await res.json());
+    refresh();
+  } catch {
+    document.getElementById("count").textContent = "That didn’t save. Is app.py running?";
+  }
+}
+
+map.on("click", e => {
+  if (!map.getLayer("core")) return;
+  const p = e.point, box = [[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]];
+  if (map.queryRenderedFeatures(box, { layers: ["core"] }).length) return;
+  if (arcs.pickObject({ x: p.x, y: p.y, radius: 6 })) return;
+
+  const form = document.createElement("form");
+  form.innerHTML = `<p><label>Item <input name="item" value="blanket" maxlength="30" required></label></p>
+    <p><label>Quantity <input name="qty" type="number" value="10" min="1" max="500" required></label></p>
+    <button>Add need</button>`;
+  const popup = new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(form).addTo(map);
+  form.onsubmit = ev => {
+    ev.preventDefault();
+    act("/needs", { item: form.elements.namedItem("item").value, qty: form.elements.qty.value,
+                    lat: e.lngLat.lat, lng: e.lngLat.lng });
+    popup.remove();
+  };
+});
+
+map.on("load", async () => {
+  try {
+    ({ needs, volunteers } = await (await fetch("/state")).json());
+  } catch {
+    document.getElementById("count").textContent =
+      "Could not load needs. Run: python app.py";
+    return;
+  }
+  map.addSource("needs", { type: "geojson", data: toGeoJSON() });
+  map.addLayer({ id: "glow", type: "circle", source: "needs",
+    paint: { "circle-color": color, "circle-radius": 28, "circle-blur": 1 } });
+  map.addLayer({ id: "core", type: "circle", source: "needs",
+    paint: { "circle-color": color, "circle-radius": 7,
+             "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
+  refresh();
+
+  map.on("click", "core", e => {
+    const need = needs.find(n => n.id === e.features[0].properties.id);
+    if (need.status === "delivered") return;
+    act(`/needs/${need.id}/deliver`);
+    map.flyTo({ center: [need.lng, need.lat], zoom: 14, bearing: 20, duration: 2500 });
+  });
+  map.on("mouseenter", "core", () => map.getCanvas().style.cursor = "pointer");
+  map.on("mouseleave", "core", () => map.getCanvas().style.cursor = "");
+
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    (function pulse(t = 0) {
+      map.setPaintProperty("glow", "circle-radius", 28 + 8 * Math.sin(t / 500));
+      requestAnimationFrame(pulse);
+    })();
+  }
+});
+</script>
+</body>
+</html>
