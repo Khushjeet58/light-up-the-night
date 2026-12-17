@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and AWS
+.env
+.env.*
+*.pem
+.aws/
+.aws-sam/
+cdk.out/
+
+# Editor, OS and logs
+.vscode/
+*.log
+.DS_Store
+
+# Build output
+dist/
+*.zip

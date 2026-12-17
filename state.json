@@ -51,13 +51,29 @@
    "id": "v1",
    "name": "Sample volunteer 1",
    "lat": 26.276,
-   "lng": 73.012
+    "lng": 73.012,
+    "capacities": {"default": 50},
+    "available": true
   },
   {
    "id": "v2",
    "name": "Sample volunteer 2",
    "lat": 26.274,
-   "lng": 73.03
+     "lng": 73.03,
+     "capacities": {"default": 50},
+     "available": true
   }
- ]
+ ],
+ "donation_centres": [
+    {"id": "c1", "name": "Centre 1", "lat": 26.286, "lng": 73.012,
+     "stock": {"blanket": 60, "sweater": 40, "socks": 80, "jacket": 30}},
+    {"id": "c2", "name": "Centre 2", "lat": 26.270, "lng": 73.040,
+     "stock": {"blanket": 60, "sweater": 40, "socks": 80, "jacket": 30}},
+    {"id": "c3", "name": "Centre 3", "lat": 26.260, "lng": 72.999,
+     "stock": {"blanket": 60, "sweater": 40, "socks": 80, "jacket": 30}}
+ ],
+ "routes": [],
+ "completed_stops": [],
+ "route_metrics": {},
+ "declined": []
 }
