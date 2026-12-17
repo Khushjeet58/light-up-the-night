@@ -1,23 +1,40 @@
 import json, math
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from ortools.sat.python import cp_model
 
 with open("state.json") as f:
     state = json.load(f)
 declined = set()  # (need_id, volunteer_id)
 
+MAX_JOBS = 3  # active jobs per volunteer
+
 def solve():
-    """Give each open need to the least busy, then nearest, volunteer."""
-    for need in state["needs"]:
-        if need["status"] != "open":
-            continue
-        options = [v for v in state["volunteers"] if (need["id"], v["id"]) not in declined]
-        if not options:
-            continue
-        def cost(v):
-            load = sum(n["status"] == "assigned" and n["volunteer_id"] == v["id"]
-                       for n in state["needs"])
-            return load, math.dist((v["lat"], v["lng"]), (need["lat"], need["lng"]))
-        need.update(status="assigned", volunteer_id=min(options, key=cost)["id"])
+    """Assign as many open needs as possible, keeping total distance low."""
+    open_needs = [n for n in state["needs"] if n["status"] == "open"]
+    model, pick = cp_model.CpModel(), {}
+    for n in open_needs:
+        for v in state["volunteers"]:
+            if (n["id"], v["id"]) not in declined:
+                pick[n["id"], v["id"]] = model.new_bool_var(f"{n['id']}_{v['id']}")
+        model.add_at_most_one(x for (nid, _), x in pick.items() if nid == n["id"])
+    for v in state["volunteers"]:
+        busy = sum(n["status"] == "assigned" and n["volunteer_id"] == v["id"]
+                   for n in state["needs"])
+        model.add(sum(x for (_, vid), x in pick.items() if vid == v["id"])
+                  <= max(0, MAX_JOBS - busy))
+    needs = {n["id"]: n for n in open_needs}
+    people = {v["id"]: v for v in state["volunteers"]}
+    def metres(nid, vid):
+        n, v = needs[nid], people[vid]
+        return int(111_000 * math.dist((n["lat"], n["lng"]), (v["lat"], v["lng"])))
+    # Each assignment is worth far more than any trip inside the city costs.
+    model.maximize(sum((1_000_000 - metres(*key)) * x for key, x in pick.items()))
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = 5
+    if solver.solve(model) in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        for (nid, vid), x in pick.items():
+            if solver.value(x):
+                needs[nid].update(status="assigned", volunteer_id=vid)
 
 class Handler(SimpleHTTPRequestHandler):
     def send_state(self):
