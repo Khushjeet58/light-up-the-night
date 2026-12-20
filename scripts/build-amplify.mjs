@@ -3,9 +3,9 @@ import { mkdir, copyFile, writeFile } from "node:fs/promises";
 const required = ["COGNITO_USER_POOL_ID", "COGNITO_USER_POOL_CLIENT_ID", "COGNITO_DOMAIN"];
 const config = {
   cognito: {
-    userPoolId: process.env.COGNITO_USER_POOL_ID || "",
-    userPoolClientId: process.env.COGNITO_USER_POOL_CLIENT_ID || "",
-    domain: process.env.COGNITO_DOMAIN || "",
+    userPoolId: process.env.COGNITO_USER_POOL_ID || "ap-south-1_hQjT4E4CM",
+    userPoolClientId: process.env.COGNITO_USER_POOL_CLIENT_ID || "34q6kut43b4mvditkoiuc4cuat",
+    domain: process.env.COGNITO_DOMAIN || "light-up-night-044256531400-ap-south-1.auth.ap-south-1.amazoncognito.com",
   },
   apiUrl: (process.env.API_URL || "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com").replace(/\/$/, ""),
 };
