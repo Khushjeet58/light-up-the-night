@@ -44,7 +44,7 @@ Resources:
       AllowedOAuthScopes: [openid, email]
       SupportedIdentityProviders: [COGNITO]
       CallbackURLs:
-        - https://light-up-the-night-o9vtnk.amplify.app/
+        - https://light-up-the-night.amplify.app/
         - http://localhost:8000/
         - http://localhost:8001/
         - http://localhost:8002/
@@ -52,7 +52,7 @@ Resources:
         - http://127.0.0.1:8001/
         - http://127.0.0.1:8002/
       LogoutURLs:
-        - https://light-up-the-night-o9vtnk.amplify.app/
+        - https://light-up-the-night.amplify.app/
         - http://localhost:8000/
         - http://localhost:8001/
         - http://localhost:8002/
@@ -88,7 +88,7 @@ Resources:
     Properties:
       CorsConfiguration:
         AllowOrigins:
-          - https://light-up-the-night-o9vtnk.amplify.app
+          - https://light-up-the-night.amplify.app
           - http://localhost:8000
           - http://localhost:8001
           - http://localhost:8002
