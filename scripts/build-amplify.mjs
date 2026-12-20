@@ -7,7 +7,7 @@ const config = {
     userPoolClientId: process.env.COGNITO_USER_POOL_CLIENT_ID || "",
     domain: process.env.COGNITO_DOMAIN || "",
   },
-  apiUrl: (process.env.API_URL || "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com").replace(/\\/$/, ""),
+  apiUrl: (process.env.API_URL || "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com").replace(/\/$/, ""),
 };
 
 await mkdir("dist", { recursive: true });
@@ -17,7 +17,7 @@ await Promise.all([
 ]);
 await writeFile(
   "dist/runtime-config.js",
-  "window.LIGHT_UP_CONFIG = " + JSON.stringify(config) + ";\\n",
+  "window.LIGHT_UP_CONFIG = " + JSON.stringify(config) + ";\n",
   "utf8",
 );
 const missing = required.filter(name => !process.env[name]);
