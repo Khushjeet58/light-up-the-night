@@ -11,13 +11,13 @@ This is a prototype. All requests, volunteers and centres are sample data.
 - Plans pickups and deliveries across several volunteers and donation centres
 - Respects carrying capacity, centre stock, route time limits and urgent deadlines
 - Replans when a volunteer drops out, keeping completed deliveries on record
-- **Storm** adds 15 urgent requests and 4 backup volunteers at once
+- **Storm** adds 15 urgent sample requests and 4 backup volunteers at once in the local demo
 - Shelter workspace: pin a need, set its priority and include shelter or landmark details
 - NGO workspace: verify or reject reports before dispatch, record rejection reasons, reopen cases, review routes and volunteer availability
 - Volunteer workspace: accept stops, start the route and confirm delivery; updates are timestamped in each report's activity history
 - Verified needs are optimized; pending review reports never enter a route, and active volunteer progress is kept during replans
 - Open workspaces synchronize changes every 15 seconds and refresh immediately when brought back into focus
-- Synthetic storm reports are available only in the localhost demo, not in deployed workspaces
+- Synthetic storm reports are available only in the localhost demo; the authenticated AWS API intentionally does not expose this test action
 - The first screen asks for a team, then Cognito sign-in must confirm that account's approved role group
 - Accounts are invite-only and require TOTP MFA; coordinators assign exactly one Shelter, NGO or Volunteer group
 
@@ -53,9 +53,11 @@ To reproduce a single scenario, run `python benchmark.py` in `aws/`.
 ```
 python -m venv .venv
 source .venv/bin/activate
-pip install ortools
+pip install -r requirements.txt
 python app.py
 ```
+
+Run these commands from the repository root (the folder containing `app.py`, `state.json` and `requirements.txt`). The local server serves the frontend and the sample state from that folder.
 
 Open http://localhost:8000.
 
@@ -73,13 +75,17 @@ These accounts are implemented in `dev-auth.js`, which the Amplify build deliber
 
 ## Deploy the backend
 
+From the repository root:
+
 ```
 cd aws
 sam build
 sam deploy --guided
 ```
 
-Put the resulting API URL in the `const API` line of `index.html`, then deploy the page with Amplify.
+After deployment, copy the stack outputs into the frontend configuration: set the API URL in the `const API` line of `index.html`, and set the Cognito user pool ID, web client ID and hosted UI domain in `COGNITO_CONFIG`. Do not commit credentials or private keys. The Cognito client ID and hosted UI domain are public application configuration, but they must match the deployed stack.
+
+Deploy the frontend only after its Cognito configuration and API URL match the backend stack. The checked-in `amplify.jsonc` build specification publishes `index.html` and `auth.js` from `dist/`; configure the Amplify app to use that build specification.
 
 ## Configure authenticated access
 
@@ -95,7 +101,7 @@ The Shelter API response contains only reports created by that authenticated acc
 
 - Road distances, travel times and map paths use OSRM via `OSRM_BASE_URL` (defaults to the public OSRM demo server); if routing is unreachable, the planner falls back to straight-line distances and paths
 - Moving dots are an animation, not live volunteer tracking
-- The current live demo has not been migrated to the Cognito stack yet; do not use its public API for operational or identifying data
+- The public Amplify demo is a prototype and is not proof that the Cognito-protected SAM backend is deployed or connected. The frontend's Cognito configuration is intentionally blank in source control until the target stack is configured; do not use the demo or its public API for operational or identifying data
 - Do not enter recipient names, phone numbers or other identifying details. Use approximate locations and landmarks until retention rules and a privacy review are in place
 - A real deployment also needs a maintained routing service, monitoring/backups, shelter verification procedures and a partner NGO operating agreement
 
