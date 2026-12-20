@@ -2,7 +2,7 @@
 
 Route planning for winter donation drives, shown on a live map of Jodhpur. Volunteers collect blankets and warm clothes from donation centres and deliver them where they are needed. When someone drops out, the plan is rebuilt.
 
-**Live demo:** https://light-up-the-night-o9vtnk.amplify.app
+**Live demo:** https://light-up-the-night.amplify.app
 
 This is a prototype. All requests, volunteers and centres are sample data.
 
@@ -83,15 +83,15 @@ sam build
 sam deploy --guided
 ```
 
-After deployment, copy the stack outputs into the frontend configuration: set the API URL in the `const API` line of `index.html`, and set the Cognito user pool ID, web client ID and hosted UI domain in `COGNITO_CONFIG`. Do not commit credentials or private keys. The Cognito client ID and hosted UI domain are public application configuration, but they must match the deployed stack.
+After deployment, configure the Amplify app's environment variables from the stack outputs: `API_URL`, `COGNITO_USER_POOL_ID`, `COGNITO_USER_POOL_CLIENT_ID` and `COGNITO_DOMAIN`. The build writes these values to `dist/runtime-config.js`; do not commit them to source control. The Cognito client ID and hosted UI domain are public application configuration, but they must match the deployed stack.
 
-Deploy the frontend only after its Cognito configuration and API URL match the backend stack. The checked-in `amplify.jsonc` build specification publishes `index.html` and `auth.js` from `dist/`; configure the Amplify app to use that build specification.
+Deploy the frontend only after its Cognito configuration and API URL match the backend stack. The checked-in `amplify.jsonc` runs `scripts/build-amplify.mjs`, which publishes `index.html`, `auth.js` and a generated `runtime-config.js` from `dist/`.
 
 ## Configure authenticated access
 
-Deploy the SAM stack before deploying the frontend. The HTTP API requires a Cognito JWT, and Lambda independently checks the role group on each request. The outputs include the user pool ID, web client ID and hosted UI domain; copy those values into `COGNITO_CONFIG` in `index.html`, along with the API URL.
+Deploy the SAM stack before deploying the frontend. The HTTP API requires a Cognito JWT, and Lambda independently checks the role group on each request. Add the stack outputs to the Amplify environment variables: `COGNITO_USER_POOL_ID`, `COGNITO_USER_POOL_CLIENT_ID`, `COGNITO_DOMAIN` and `API_URL`.
 
-The Amplify build must publish both `index.html` and `auth.js`. The checked-in `amplify.jsonc` does this with `mkdir -p dist && cp index.html auth.js dist/`; update any existing hosted build setting to match before deploying the frontend.
+The Amplify build must publish `index.html`, `auth.js` and the generated `runtime-config.js`. Set the four environment variables above in the Amplify app's build settings, then redeploy the frontend.
 
 Self-signup is disabled. A coordinator must create each user in Cognito, verify their affiliation, and add exactly one group: `Shelter`, `NGO` or `Volunteer`. For a Volunteer account, set the admin-managed `custom:volunteer_id` attribute to the matching volunteer record. The pool requires authenticator-app MFA. The selected role on the first screen is only a request; Cognito group membership decides access.
 
