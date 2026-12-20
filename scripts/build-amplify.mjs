@@ -20,7 +20,7 @@ await writeFile(
   "window.LIGHT_UP_CONFIG = " + JSON.stringify(config) + ";\n",
   "utf8",
 );
-const missing = required.filter(name => !process.env[name]);
+const missing = required.filter(name => !config.cognito[({ COGNITO_USER_POOL_ID: "userPoolId", COGNITO_USER_POOL_CLIENT_ID: "userPoolClientId", COGNITO_DOMAIN: "domain" })[name]]);
 if (missing.length) {
   console.warn("Cognito is not configured. Set these Amplify environment variables before enabling production sign-in: " + missing.join(", "));
 }
