@@ -18,7 +18,7 @@ This is a prototype. All requests, volunteers and centres are sample data.
 - Verified needs are optimized; pending review reports never enter a route, and active volunteer progress is kept during replans
 - Open workspaces synchronize changes every 15 seconds and refresh immediately when brought back into focus
 - Synthetic storm reports are available only in the localhost demo; the authenticated AWS API intentionally does not expose this test action
-- The first screen asks for a team, then Cognito sign-in must confirm that account's approved role group
+- The public Amplify site offers a clearly labelled, read-only demo login for all three workspaces using sample data. Real Cognito sign-in remains invite-only for approved accounts
 - Accounts are invite-only and require TOTP MFA; coordinators assign exactly one Shelter, NGO or Volunteer group
 
 ## Architecture
@@ -71,7 +71,7 @@ Local fake accounts for testing the login form:
 | NGO | `ngo.test` | `NgoTest!2026` |
 | Volunteer | `volunteer.test` | `VolunteerTest!2026` |
 
-These accounts are implemented in `dev-auth.js`, which the Amplify build deliberately excludes. They only test the local gate and must never be treated as real credentials or copied into a production user pool.
+These accounts are implemented in `dev-auth.js`. On the public Amplify site they open a read-only demo backed by the checked-in sample `state.json`; demo actions do not write to AWS. They are not real identities and must never be treated as production credentials.
 
 ## Deploy the backend
 
@@ -101,7 +101,7 @@ The Shelter API response contains only reports created by that authenticated acc
 
 - Road distances, travel times and map paths use OSRM via `OSRM_BASE_URL` (defaults to the public OSRM demo server); if routing is unreachable, the planner falls back to straight-line distances and paths
 - Moving dots are an animation, not live volunteer tracking
-- The public Amplify demo is a prototype and is not proof that the Cognito-protected SAM backend is deployed or connected. The frontend's Cognito configuration is intentionally blank in source control until the target stack is configured; do not use the demo or its public API for operational or identifying data
+- The public Amplify demo is a read-only prototype using sample data. Its demo credentials do not authenticate to AWS or access the protected API. Real Cognito accounts use the invite-only authenticated backend; do not use the demo for operational or identifying data
 - Do not enter recipient names, phone numbers or other identifying details. Use approximate locations and landmarks until retention rules and a privacy review are in place
 - A real deployment also needs a maintained routing service, monitoring/backups, shelter verification procedures and a partner NGO operating agreement
 
