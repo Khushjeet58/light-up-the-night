@@ -2,7 +2,7 @@
   "name": "light-up-the-night",
   "deploy": {
     "install": "true",
-    "build": "mkdir -p dist && cp index.html auth.js dist/",
+    "build": "node scripts/build-amplify.mjs",
     "output_directory": "dist"
   }
 }
