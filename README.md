@@ -1,69 +1,28 @@
 # Light Up the Night
 
-Route planning for winter donation drives, shown on a live map of Jodhpur. Volunteers collect blankets and warm clothes from donation centres and deliver them where they are needed. When someone drops out, the plan is rebuilt.
+**Light Up the Night** is a winter-relief coordination prototype for Jodhpur. It helps NGOs coordinate donation-centre pickups and deliveries of blankets and warm clothes to shelters. A routing optimizer plans volunteer routes while considering inventory, carrying capacity, route duration and urgent delivery deadlines.
 
-**Live demo:** https://light-up-the-night.amplify.app
+**Live demo:** https://light-up-the-night.amplify.app  
+**Repository:** https://github.com/Khushjeet58/light-up-the-night
 
-This is a prototype. All requests, volunteers and centres are sample data.
+> **Demo notice:** The public website is a read-only demonstration using synthetic sample data. Do not enter real recipient information or use it to coordinate actual relief operations.
 
-## What it does
+## Features
 
-- Plans pickups and deliveries across several volunteers and donation centres
-- Respects carrying capacity, centre stock, route time limits and urgent deadlines
-- Replans when a volunteer drops out, keeping completed deliveries on record
-- **Storm** adds 15 urgent sample requests and 4 backup volunteers at once in the local demo
-- Shelter workspace: pin a need, set its priority and include shelter or landmark details
-- NGO workspace: verify or reject reports before dispatch, record rejection reasons, reopen cases, review routes and volunteer availability
-- Volunteer workspace: accept stops, start the route and confirm delivery; updates are timestamped in each report's activity history
-- Verified needs are optimized; pending review reports never enter a route, and active volunteer progress is kept during replans
-- Open workspaces synchronize changes every 15 seconds and refresh immediately when brought back into focus
-- Synthetic storm reports are available only in the localhost demo; the authenticated AWS API intentionally does not expose this test action
-- The public Amplify site offers a clearly labelled, read-only demo login for all three workspaces using sample data. Real Cognito sign-in remains invite-only for approved accounts
-- Accounts are invite-only and require TOTP MFA; coordinators assign exactly one Shelter, NGO or Volunteer group
+- Three role-specific workspaces: Shelter, NGO and Volunteer.
+- Map-based view of requests, volunteers, donation centres and planned routes.
+- Route optimization across multiple volunteers and donation centres.
+- Inventory, volunteer capacity, route-duration and urgent-deadline constraints.
+- NGO review workflow to verify, reject, reopen and dispatch reported needs.
+- Volunteer workflow to accept assignments, start deliveries and confirm completion.
+- Replanning when a volunteer becomes unavailable, while preserving completed deliveries.
+- Activity history and periodic state refresh for open workspaces.
+- Local-only storm simulation that adds synthetic urgent requests and backup volunteers.
+- Public, read-only demo login for all three workspaces.
 
-## Architecture
+## Demo access
 
-```mermaid
-flowchart LR
-  U[Browser: MapLibre + deck.gl] --> A[AWS Amplify: static page]
-  U -->|Cognito OAuth + MFA| C[Cognito user pool]
-  U -->|JWT| G[API Gateway authorizer]
-  G --> L[Lambda: Python + OR-Tools]
-  L --> D[(DynamoDB)]
-```
-
-Writes to DynamoDB are versioned, so two simultaneous changes cannot silently overwrite each other. The Lambda runs as a container image, and AWS SAM deploys the backend.
-
-## Results
-
-Simulated across 20 random scenarios, each with 50 requests (15 urgent), 8 volunteers and 3 centres.
-
-| Measure | Result against nearest-person dispatch |
-|---|---|
-| Planned distance | 48.8% less on average, 36.7% in the worst case |
-| Urgent wait | 11.4 minutes **longer** on average, 33.8 in the worst case |
-| Urgent deadlines | 300 of 300 urgent requests served on time |
-
-The baseline handles urgent requests first and makes a separate pickup trip for every request. The optimiser combines trips to save distance, so urgent requests can wait longer while still meeting their deadlines (90 or 150 minutes).
-
-To reproduce a single scenario, run `python benchmark.py` in `aws/`.
-
-## Run locally
-
-```
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
-```
-
-Run these commands from the repository root (the folder containing `app.py`, `state.json` and `requirements.txt`). The local server serves the frontend and sample state from that folder.
-
-Open http://localhost:8000.
-
-Localhost uses an explicitly labeled test-only role picker so the three workspaces can be previewed without a Cognito pool. It is not identity verification; deployed hosts do not have this bypass.
-
-Local fake accounts for testing the login form:
+Choose a workspace on the public demo login screen and use its sample credentials:
 
 | Workspace | Username | Password |
 |---|---|---|
@@ -71,40 +30,94 @@ Local fake accounts for testing the login form:
 | NGO | `ngo.test` | `NgoTest!2026` |
 | Volunteer | `volunteer.test` | `VolunteerTest!2026` |
 
-These accounts are implemented in `dev-auth.js`. On the public Amplify site they open a read-only demo backed by the checked-in sample `state.json`; demo actions do not write to AWS. They are not real identities and must never be treated as production credentials.
+These are demonstration identities, not production accounts. The public demo loads the checked-in `state.json`; actions are read-only and do not write to AWS. Localhost uses the same credentials but enables the interactive local test workflow.
 
-## Deploy the backend
+Real Cognito access is separate and invite-only. A coordinator must create and approve each account, assign exactly one `Shelter`, `NGO` or `Volunteer` group, and enable the required authenticator-app MFA. Volunteer accounts also need the matching admin-managed `custom:volunteer_id` attribute.
 
-From the repository root:
+## Architecture
 
+```mermaid
+flowchart LR
+  U[Browser: MapLibre + deck.gl] --> A[AWS Amplify: static frontend]
+  U -->|Cognito OAuth + MFA| C[Amazon Cognito]
+  U -->|JWT| G[API Gateway authorizer]
+  G --> L[AWS Lambda: Python + OR-Tools]
+  L --> D[(Amazon DynamoDB)]
 ```
+
+- **Frontend:** static HTML/JavaScript hosted by AWS Amplify; MapLibre and deck.gl render the map and visualizations.
+- **Authentication:** Amazon Cognito OAuth authorization-code flow for approved production accounts.
+- **API:** API Gateway validates Cognito JWTs; Lambda independently checks role membership and scopes returned data.
+- **Optimizer:** Python and Google OR-Tools build pickup-and-delivery routes.
+- **Persistence:** DynamoDB stores versioned state. Conditional writes prevent concurrent updates from silently overwriting one another.
+- **Routing data:** OSRM supplies road-distance, travel-time and route-geometry data when reachable; the solver falls back to straight-line estimates if the routing service is unavailable.
+
+## Benchmark
+
+Run the reproducible benchmark from the `aws/` directory:
+
+```bash
+cd aws
+python benchmark.py
+```
+
+The script generates one deterministic scenario (seed `2026`) with 50 requests, including 15 urgent requests, 8 volunteers and 3 donation centres. It compares the optimizer with a greedy nearest-volunteer baseline, validates the generated plan, then simulates a volunteer dropout and replans while checking that completed deliveries remain preserved.
+
+The script prints the measured distance, service and wait-time metrics for that run. Results can vary if the scenario, solver settings or routing data are changed. This single-run script does not itself reproduce multi-scenario averages.
+
+## Run locally
+
+Requirements: Python 3.10 or newer and pip.
+
+From the repository root (the directory containing `app.py`, `state.json` and `requirements.txt`):
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Then open http://localhost:8000.
+
+The local role picker and demo credentials are for development only; they are not identity verification. The local server uses in-memory state, so restarting it resets changes to the checked-in sample state.
+
+## Deploy
+
+### Backend
+
+The backend is deployed with AWS SAM. From the repository root:
+
+```bash
 cd aws
 sam build
 sam deploy --guided
 ```
 
-After deployment, configure the Amplify app's environment variables from the stack outputs: `API_URL`, `COGNITO_USER_POOL_ID`, `COGNITO_USER_POOL_CLIENT_ID` and `COGNITO_DOMAIN`. The build writes these values to `dist/runtime-config.js`; do not commit them to source control. The Cognito client ID and hosted UI domain are public application configuration, but they must match the deployed stack.
+Use the intended AWS account and region when deploying. Review the CloudFormation change set before executing it, especially for resources that already contain data. Do not delete or replace the DynamoDB table or Cognito user pool as part of a routine update.
 
-Deploy the frontend only after its Cognito configuration and API URL match the backend stack. The checked-in `amplify.jsonc` runs `scripts/build-amplify.mjs`, which publishes `index.html`, `auth.js` and a generated `runtime-config.js` from `dist/`.
+The stack outputs include the API URL, Cognito user-pool ID, web client ID and hosted UI domain.
 
-## Configure authenticated access
+### Frontend
 
-Deploy the SAM stack before deploying the frontend. The HTTP API requires a Cognito JWT, and Lambda independently checks the role group on each request. Add the stack outputs to the Amplify environment variables: `COGNITO_USER_POOL_ID`, `COGNITO_USER_POOL_CLIENT_ID`, `COGNITO_DOMAIN` and `API_URL`.
+The Amplify build runs `scripts/build-amplify.mjs` and publishes the generated `dist/` directory. Configure these Amplify environment variables to match the backend stack outputs:
 
-The Amplify build must publish `index.html`, `auth.js` and the generated `runtime-config.js`. Set the four environment variables above in the Amplify app's build settings, then redeploy the frontend.
+- `API_URL`
+- `COGNITO_USER_POOL_ID`
+- `COGNITO_USER_POOL_CLIENT_ID`
+- `COGNITO_DOMAIN`
 
-Self-signup is disabled. A coordinator must create each user in Cognito, verify their affiliation, and add exactly one group: `Shelter`, `NGO` or `Volunteer`. For a Volunteer account, set the admin-managed `custom:volunteer_id` attribute to the matching volunteer record. The pool requires authenticator-app MFA. The selected role on the first screen is only a request; Cognito group membership decides access.
+The build generates `dist/runtime-config.js` and includes the frontend, local demo authentication module and sample state. The Cognito callback and sign-out URLs in the user-pool client must exactly match the deployed frontend URL. Redeploy the frontend after changing its environment variables or build configuration.
 
-The Shelter API response contains only reports created by that authenticated account. A Volunteer response contains only the assigned volunteer's route and reports. NGO accounts can see and manage the shared dispatch state.
+## Limitations and responsible use
 
-## Limitations
-
-- Road distances, travel times and map paths use OSRM via `OSRM_BASE_URL` (defaults to the public OSRM demo server); if routing is unreachable, the planner falls back to straight-line distances and paths
-- Moving dots are an animation, not live volunteer tracking
-- The public Amplify demo is a read-only prototype using sample data. Its demo credentials do not authenticate to AWS or access the protected API. Real Cognito accounts use the invite-only authenticated backend; do not use the demo for operational or identifying data
-- Do not enter recipient names, phone numbers or other identifying details. Use approximate locations and landmarks until retention rules and a privacy review are in place
-- A real deployment also needs a maintained routing service, monitoring/backups, shelter verification procedures and a partner NGO operating agreement
+- The public Amplify demo is read-only and uses synthetic sample data. Its demo credentials do not authenticate to AWS or access the protected API.
+- Animated volunteer markers are illustrative; they are not live GPS tracking.
+- Road routing depends on the public OSRM demo service by default. A production deployment should use a maintained routing service with suitable availability and usage limits.
+- Do not enter recipient names, phone numbers or other identifying information. Use approximate locations and landmarks until data-retention rules and a privacy review are in place.
+- Operational use would also require monitoring, backups, verified shelter onboarding, partner NGO agreements and field-tested procedures.
+- The local development server is a prototype and does not provide production-grade authentication or persistence.
 
 ## AI assistance
 
-AI coding tools were used to help build this project.
+AI coding tools were used to assist with implementation, debugging and documentation. The project design, integration, testing and final review should be evaluated alongside the code in this repository.
