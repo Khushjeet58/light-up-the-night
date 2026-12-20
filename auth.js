@@ -1,7 +1,8 @@
 const roleNames = { shelter: "Shelter", ngo: "NGO", volunteer: "Volunteer" };
 const cognitoUrl = "https://esm.sh/aws-amplify@6.22.3";
 
-export async function authenticateRole(config, localMode) {
+export async function authenticateRole(config, localMode, publicDemoMode = false) {
+  const demoMode = localMode || publicDemoMode;
   const gate = document.getElementById("auth-gate");
   const message = document.getElementById("auth-message");
   const error = document.getElementById("auth-error");
@@ -12,21 +13,21 @@ export async function authenticateRole(config, localMode) {
   const localPassword = document.getElementById("local-password");
   const choiceButtons = [...document.querySelectorAll("[data-auth-role]")];
   const configured = Boolean(config.userPoolId && config.userPoolClientId && config.domain);
-  let selectedRole = localMode ? "" : sessionStorage.getItem("requested-role") || "";
-  if (localMode) sessionStorage.removeItem("requested-role");
+  let selectedRole = demoMode ? "" : sessionStorage.getItem("requested-role") || "";
+  if (demoMode) sessionStorage.removeItem("requested-role");
   let authLibrary = null;
   let signedInToken = null;
 
   function updateContinue() {
     const hasLocalCredentials = localUsername.value.trim() && localPassword.value;
-    continueButton.disabled = !selectedRole || (localMode
+    continueButton.disabled = !selectedRole || (demoMode
       ? !hasLocalCredentials
       : !configured || !authLibrary);
   }
 
   function choose(role) {
     selectedRole = role;
-    if (!localMode) sessionStorage.setItem("requested-role", role);
+    if (!demoMode) sessionStorage.setItem("requested-role", role);
     for (const button of choiceButtons) {
       button.setAttribute("aria-pressed", String(button.dataset.authRole === role));
     }
@@ -38,13 +39,15 @@ export async function authenticateRole(config, localMode) {
     button.addEventListener("click", () => choose(button.dataset.authRole));
   }
   if (Object.hasOwn(roleNames, selectedRole)) choose(selectedRole);
-  localFields.hidden = !localMode;
+  localFields.hidden = !demoMode;
   localUsername.addEventListener("input", updateContinue);
   localPassword.addEventListener("input", updateContinue);
 
-  if (localMode) {
-    message.textContent = "Local test only. Use the demo username and password listed in README; these are not real identities.";
-    continueButton.textContent = "Sign in to local test";
+  if (demoMode) {
+    message.textContent = publicDemoMode && !localMode
+      ? "Public demo mode · sample data only. Use the demo credentials listed below. No real account or personal data is involved."
+      : "Local test only. Use the demo username and password listed in README; these are not real identities.";
+    continueButton.textContent = "Enter demo workspace";
   } else if (!configured) {
     message.textContent = "Secure sign-in is not configured yet. Deploy the Cognito resources and add their outputs to the site configuration.";
   } else {
@@ -87,7 +90,7 @@ export async function authenticateRole(config, localMode) {
     continueButton.addEventListener("click", async () => {
       error.textContent = "";
       continueButton.disabled = true;
-      if (localMode) {
+      if (demoMode) {
         const { authenticateLocal } = await import("./dev-auth.js");
         const localIdentity = authenticateLocal(selectedRole, localUsername.value, localPassword.value);
         if (!localIdentity) {
@@ -100,6 +103,7 @@ export async function authenticateRole(config, localMode) {
         gate.hidden = true;
         resolve({
           ...localIdentity,
+          isDemo: true,
           getToken: async () => "",
           signOut: async () => {},
         });
