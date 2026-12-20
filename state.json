@@ -1,79 +1,238 @@
 {
- "needs": [
-  {
-   "id": "n1",
-   "lat": 26.2836,
-   "lng": 73.0215,
-   "item": "blanket",
-   "qty": 20,
-   "status": "assigned",
-   "volunteer_id": "v1"
+  "needs": [
+    {
+      "id": "n1",
+      "lat": 26.2836,
+      "lng": 73.0215,
+      "item": "blanket",
+      "qty": 20,
+      "status": "assigned",
+      "volunteer_id": "v1"
+    },
+    {
+      "id": "n2",
+      "lat": 26.2978,
+      "lng": 73.036,
+      "item": "sweater",
+      "qty": 12,
+      "status": "assigned",
+      "volunteer_id": "v2"
+    },
+    {
+      "id": "n3",
+      "lat": 26.27,
+      "lng": 73.008,
+      "item": "blanket",
+      "qty": 8,
+      "status": "assigned",
+      "volunteer_id": "v1"
+    },
+    {
+      "id": "n4",
+      "lat": 26.262,
+      "lng": 72.995,
+      "item": "socks",
+      "qty": 30,
+      "status": "open",
+      "volunteer_id": null
+    },
+    {
+      "id": "n5",
+      "lat": 26.269,
+      "lng": 73.037,
+      "item": "jacket",
+      "qty": 6,
+      "status": "delivered",
+      "volunteer_id": "v2"
+    }
+  ],
+  "volunteers": [
+    {
+      "id": "v1",
+      "name": "Sample volunteer 1",
+      "lat": 26.276,
+      "lng": 73.012,
+      "capacities": {
+        "default": 50
+      },
+      "available": true
+    },
+    {
+      "id": "v2",
+      "name": "Sample volunteer 2",
+      "lat": 26.274,
+      "lng": 73.03,
+      "capacities": {
+        "default": 50
+      },
+      "available": true
+    }
+  ],
+  "donation_centres": [
+    {
+      "id": "c1",
+      "name": "Centre 1",
+      "lat": 26.286,
+      "lng": 73.012,
+      "stock": {
+        "blanket": 60,
+        "sweater": 40,
+        "socks": 80,
+        "jacket": 30
+      }
+    },
+    {
+      "id": "c2",
+      "name": "Centre 2",
+      "lat": 26.27,
+      "lng": 73.04,
+      "stock": {
+        "blanket": 60,
+        "sweater": 40,
+        "socks": 80,
+        "jacket": 30
+      }
+    },
+    {
+      "id": "c3",
+      "name": "Centre 3",
+      "lat": 26.26,
+      "lng": 72.999,
+      "stock": {
+        "blanket": 60,
+        "sweater": 40,
+        "socks": 80,
+        "jacket": 30
+      }
+    }
+  ],
+  "routes": [
+    {
+      "volunteer_id": "v1",
+      "distance_metres": 2800,
+      "duration_minutes": 18,
+      "geometry": [
+        [
+          73.012,
+          26.286
+        ],
+        [
+          73.016,
+          26.283
+        ],
+        [
+          73.019,
+          26.28
+        ],
+        [
+          73.0215,
+          26.2836
+        ],
+        [
+          73.018,
+          26.279
+        ],
+        [
+          73.014,
+          26.275
+        ],
+        [
+          73.008,
+          26.27
+        ]
+      ],
+      "stops": [
+        {
+          "order": 1,
+          "type": "pickup",
+          "lat": 26.286,
+          "lng": 73.012,
+          "item": "Supplies",
+          "qty": 28,
+          "status": "assigned"
+        },
+        {
+          "order": 2,
+          "type": "drop",
+          "need_id": "n1",
+          "lat": 26.2836,
+          "lng": 73.0215,
+          "item": "blanket",
+          "qty": 20,
+          "status": "assigned",
+          "priority": 2
+        },
+        {
+          "order": 3,
+          "type": "drop",
+          "need_id": "n3",
+          "lat": 26.27,
+          "lng": 73.008,
+          "item": "blanket",
+          "qty": 8,
+          "status": "assigned",
+          "priority": 2
+        }
+      ]
+    },
+    {
+      "volunteer_id": "v2",
+      "distance_metres": 3100,
+      "duration_minutes": 21,
+      "geometry": [
+        [
+          73.04,
+          26.27
+        ],
+        [
+          73.038,
+          26.274
+        ],
+        [
+          73.035,
+          26.278
+        ],
+        [
+          73.036,
+          26.2978
+        ],
+        [
+          73.032,
+          26.293
+        ],
+        [
+          73.028,
+          26.288
+        ]
+      ],
+      "stops": [
+        {
+          "order": 1,
+          "type": "pickup",
+          "lat": 26.27,
+          "lng": 73.04,
+          "item": "Supplies",
+          "qty": 12,
+          "status": "assigned"
+        },
+        {
+          "order": 2,
+          "type": "drop",
+          "need_id": "n2",
+          "lat": 26.2978,
+          "lng": 73.036,
+          "item": "sweater",
+          "qty": 12,
+          "status": "assigned",
+          "priority": 2
+        }
+      ]
+    }
+  ],
+  "completed_stops": [],
+  "route_metrics": {
+    "distance_metres": 5900,
+    "unserved": 1
   },
-  {
-   "id": "n2",
-   "lat": 26.2978,
-   "lng": 73.036,
-   "item": "sweater",
-   "qty": 12,
-   "status": "assigned",
-   "volunteer_id": "v2"
-  },
-  {
-   "id": "n3",
-   "lat": 26.27,
-   "lng": 73.008,
-   "item": "blanket",
-   "qty": 8,
-   "status": "assigned",
-   "volunteer_id": "v1"
-  },
-  {
-   "id": "n4",
-   "lat": 26.262,
-   "lng": 72.995,
-   "item": "socks",
-   "qty": 30,
-   "status": "open",
-   "volunteer_id": null
-  },
-  {
-   "id": "n5",
-   "lat": 26.269,
-   "lng": 73.037,
-   "item": "jacket",
-   "qty": 6,
-   "status": "delivered",
-   "volunteer_id": "v2"
-  }
- ],
- "volunteers": [
-  {
-   "id": "v1",
-   "name": "Sample volunteer 1",
-   "lat": 26.276,
-    "lng": 73.012,
-    "capacities": {"default": 50},
-    "available": true
-  },
-  {
-   "id": "v2",
-   "name": "Sample volunteer 2",
-   "lat": 26.274,
-     "lng": 73.03,
-     "capacities": {"default": 50},
-     "available": true
-  }
- ],
- "donation_centres": [
-    {"id": "c1", "name": "Centre 1", "lat": 26.286, "lng": 73.012,
-     "stock": {"blanket": 60, "sweater": 40, "socks": 80, "jacket": 30}},
-    {"id": "c2", "name": "Centre 2", "lat": 26.270, "lng": 73.040,
-     "stock": {"blanket": 60, "sweater": 40, "socks": 80, "jacket": 30}},
-    {"id": "c3", "name": "Centre 3", "lat": 26.260, "lng": 72.999,
-     "stock": {"blanket": 60, "sweater": 40, "socks": 80, "jacket": 30}}
- ],
- "routes": [],
- "completed_stops": [],
- "route_metrics": {},
- "declined": []
+  "declined": []
 }
