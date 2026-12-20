@@ -1,6 +1,84 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: light-up-the-night
+      DeletionProtection: ACTIVE
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      AutoVerifiedAttributes: [email]
+      UsernameAttributes: [email]
+      MfaConfiguration: "ON"
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+          TemporaryPasswordValidityDays: 7
+      Schema:
+        - Name: volunteer_id
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: light-up-the-night-web
+      GenerateSecret: false
+      EnableTokenRevocation: true
+      PreventUserExistenceErrors: ENABLED
+      ReadAttributes: [email, email_verified, "custom:volunteer_id"]
+      WriteAttributes: [email]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs:
+        - https://light-up-the-night-o9vtnk.amplify.app/
+        - http://localhost:8000/
+        - http://localhost:8001/
+        - http://localhost:8002/
+        - http://127.0.0.1:8000/
+        - http://127.0.0.1:8001/
+        - http://127.0.0.1:8002/
+      LogoutURLs:
+        - https://light-up-the-night-o9vtnk.amplify.app/
+        - http://localhost:8000/
+        - http://localhost:8001/
+        - http://localhost:8002/
+        - http://127.0.0.1:8000/
+        - http://127.0.0.1:8001/
+        - http://127.0.0.1:8002/
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub "light-up-night-${AWS::AccountId}-${AWS::Region}"
+      UserPoolId: !Ref UserPool
+  ShelterGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: Shelter
+      UserPoolId: !Ref UserPool
+  NgoGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: NGO
+      UserPoolId: !Ref UserPool
+  VolunteerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: Volunteer
+      UserPoolId: !Ref UserPool
   Table:
     Type: AWS::Serverless::SimpleTable
     Properties:
@@ -9,8 +87,25 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: ["*"]
+        AllowOrigins:
+          - https://light-up-the-night-o9vtnk.amplify.app
+          - http://localhost:8000
+          - http://localhost:8001
+          - http://localhost:8002
+          - http://127.0.0.1:8000
+          - http://127.0.0.1:8001
+          - http://127.0.0.1:8002
         AllowMethods: [GET, POST]
+        AllowHeaders: [Authorization, Content-Type, If-None-Match]
+        ExposeHeaders: [ETag]
+      Auth:
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience: [!Ref UserPoolClient]
+        DefaultAuthorizer: CognitoAuthorizer
       DefaultRouteSettings:
         ThrottlingRateLimit: 10
         ThrottlingBurstLimit: 20
@@ -36,3 +131,11 @@ Resources:
 Outputs:
   ApiUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"
+  CognitoUserPoolId:
+    Value: !Ref UserPool
+  CognitoWebClientId:
+    Value: !Ref UserPoolClient
+  CognitoHostedUiDomain:
+    Value: !Sub "light-up-night-${AWS::AccountId}-${AWS::Region}.auth.${AWS::Region}.amazoncognito.com"
+  CognitoRegion:
+    Value: !Ref AWS::Region

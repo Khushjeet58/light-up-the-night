@@ -17,6 +17,8 @@
   button, input, select, textarea { font: inherit; }
   button { color: inherit; }
   #map { position: fixed; inset: 0; }
+  #route-ink { position: fixed; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .maplibregl-ctrl-top-right { top: 76px; right: 14px; }
   .topbar { position: fixed; z-index: 4; top: 14px; left: 14px; right: 14px; height: 62px;
     display: flex; align-items: center; gap: 22px; padding: 8px 14px; border: 1px solid var(--line);
     background: #101919eF; box-shadow: 0 14px 36px #0005; backdrop-filter: blur(18px); }
@@ -25,11 +27,32 @@
     background: var(--mint); font-weight: 700; font-size: 20px; }
   .brand-name { font-weight: 700; line-height: 1; }
   .brand-sub { display: block; color: var(--muted); font: 10px/1.5 sans-serif; letter-spacing: 0; }
-  .role-tabs { display: flex; gap: 4px; padding: 4px; background: #ffffff0b; }
-  .role-tab { border: 0; background: transparent; padding: 8px 13px; color: var(--muted); cursor: pointer; }
-  .role-tab[aria-selected="true"] { color: #13231d; background: var(--mint); font-weight: 700; }
   .top-status { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #cbd4d1; font: 12px sans-serif; }
   .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px #78e2bd99; }
+  .role-chip { padding: 5px 8px; color: #14251e; background: var(--mint); font: 700 10px sans-serif; }
+  .signout { border: 1px solid #ffffff27; background: transparent; padding: 7px 10px; cursor: pointer; font: 12px sans-serif; }
+  .auth-gate { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 18px;
+    background: #0c1514f5; backdrop-filter: blur(16px); }
+  .auth-gate[hidden] { display: none; }
+  .auth-card { width: min(520px, 100%); padding: 28px; border: 1px solid #ffffff22; background: #14201f;
+    box-shadow: 0 24px 80px #0008; animation: rise .24s ease-out; }
+  .auth-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 27px; }
+  .auth-brand .brand-mark { flex: 0 0 auto; }
+  .auth-card h1 { margin: 7px 0 8px; font-size: 30px; }
+  .auth-copy { max-width: 430px; margin: 0; color: var(--muted); font: 14px/1.55 sans-serif; }
+  .auth-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 22px 0 16px; }
+  .auth-choice { min-height: 48px; border: 1px solid #ffffff24; background: #ffffff08; color: #cad5d1; cursor: pointer; }
+  .auth-choice[aria-pressed="true"] { border-color: var(--mint); color: #0d1b17; background: var(--mint); font-weight: 700; }
+  .auth-fields { display: grid; gap: 10px; margin: 16px 0; }
+  .auth-fields[hidden] { display: none; }
+  .auth-field { display: grid; gap: 5px; color: #c4cfcc; font: 12px sans-serif; }
+  .auth-input { width: 100%; min-height: 42px; border: 1px solid #ffffff26; padding: 9px 10px; color: var(--ink); background: #0e1918; }
+  .auth-continue { width: 100%; min-height: 44px; margin-top: 5px; }
+  .auth-message, .auth-error { min-height: 20px; margin: 11px 0 0; font: 12px/1.5 sans-serif; }
+  .auth-message { color: var(--muted); }.auth-error { color: var(--red); }
+  .auth-signout { margin-top: 8px; }
+  .local-auth-note { margin: 14px 0 0; padding: 9px 10px; border-left: 2px solid var(--amber);
+    color: #f0d7a8; background: #ffca7110; font: 11px/1.45 sans-serif; }
   .workspace { position: fixed; z-index: 3; left: 14px; top: 90px; bottom: 14px; width: min(390px, calc(100vw - 28px));
     display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); background: #111b1bf2;
     box-shadow: 0 20px 55px #0005; backdrop-filter: blur(16px); animation: rise .24s ease-out; }
@@ -63,10 +86,17 @@
   .row-main { min-width: 0; flex: 1; }
   .row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
   .row-meta { color: var(--muted); font: 11px/1.5 sans-serif; }
+  .activity { margin-top: 5px; color: #aebbb7; font: 10px/1.45 sans-serif; }
+  .activity summary { width: fit-content; color: #9bdac4; cursor: pointer; }
+  .activity ol { margin: 5px 0 0; padding-left: 16px; }
   .tag { flex: 0 0 auto; padding: 3px 7px; color: var(--amber); background: #ffca7119; font: 10px sans-serif; }
   .tag.green { color: var(--mint); background: #78e2bd18; }
   .tag.red { color: var(--red); background: #ff817b18; }
+  .tag.muted { color: #b6c0bd; background: #b6c0bd18; }
   .row-action { flex: 0 0 auto; border: 1px solid #ffffff24; background: transparent; padding: 6px 8px; cursor: pointer; }
+  .report-entry { display: grid; gap: 5px; }
+  .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+  .row-actions .primary, .row-actions .row-action, .row-actions .secondary { min-height: 32px; padding: 5px 9px; font-size: 12px; }
   .empty { padding: 20px 10px; color: var(--muted); text-align: center; font: 13px/1.5 sans-serif; }
   .volunteer-select, .field { width: 100%; min-height: 40px; border: 1px solid #ffffff26; border-radius: 0;
     padding: 8px 10px; color: var(--ink); background: #172323; }
@@ -75,6 +105,30 @@
   .map-hint { position: fixed; z-index: 2; right: 20px; bottom: 18px; padding: 9px 12px; color: #d3ddda;
     border: 1px solid var(--line); background: #101919dc; font: 11px sans-serif; backdrop-filter: blur(12px); }
   body.placing #map canvas { cursor: crosshair !important; }
+  .map-legend { position: fixed; z-index: 2; top: 150px; right: 14px; width: 238px; padding: 13px 14px;
+    border: 1px solid var(--line); background: #101919e8; box-shadow: 0 12px 30px #0004; backdrop-filter: blur(14px); }
+  .legend-title { margin-bottom: 9px; color: #dce5e1; text-transform: uppercase; font: 700 10px sans-serif; letter-spacing: 1px; }
+  .legend-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; color: #c1ceca; font: 10px/1.2 sans-serif; }
+  .legend-symbol { width: 10px; height: 10px; flex: 0 0 10px; border: 2px solid #fff; border-radius: 50%; }
+  .legend-symbol.reported { background: #ffca71; }
+  .legend-symbol.assigned { background: #4fc3ff; }
+  .legend-symbol.accepted { background: #78e2bd; }
+  .legend-symbol.enroute { background: #ff817b; }
+  .legend-symbol.delivered { background: #ff9d3c; }
+  .legend-symbol.closed { background: #82908b; }
+  .legend-symbol.centre { border: 0; border-radius: 1px; background: #78e2bd; }
+  .legend-symbol.route { width: 14px; height: 3px; flex-basis: 14px; border: 0; border-radius: 0; background: #ffca71; }
+  .legend-note { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font: 10px/1.4 sans-serif; }
+  .report-gate { z-index: 15; }
+  .report-card { width: min(440px, 100%); max-height: min(90vh, 760px); overflow: auto; }
+  .report-form { display: grid; gap: 8px; margin-top: 16px; }
+  .report-form label { display: grid; gap: 4px; color: #c4cfcc; font: 12px sans-serif; }
+  .report-form input, .report-form select, .report-form textarea { width: 100%; min-height: 40px; border: 1px solid #ffffff26;
+    padding: 8px 10px; color: var(--ink); background: #0e1918; }
+  .coordinate-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .report-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .report-actions > * { flex: 1; }
   .toast { position: fixed; z-index: 6; left: 50%; bottom: 22px; transform: translate(-50%, 14px); opacity: 0;
     max-width: calc(100vw - 28px); padding: 10px 14px; color: var(--ink); background: #243633;
     border: 1px solid #ffffff26; font: 13px sans-serif; pointer-events: none; transition: .2s ease; }
@@ -89,44 +143,134 @@
   @media (max-width: 700px) {
     .topbar { top: 8px; left: 8px; right: 8px; height: 56px; gap: 8px; padding: 6px 8px; }
     .brand { min-width: auto; gap: 7px; }.brand-mark { width: 30px; height: 30px; }
-    .brand-name { font-size: 13px; }.brand-sub, .top-status { display: none; }
-    .role-tabs { margin-left: auto; }.role-tab { padding: 8px 9px; font-size: 12px; }
-    .workspace { left: 8px; top: 72px; bottom: 8px; width: min(360px, calc(100vw - 16px)); max-height: 56vh; }
+    .brand-name { font-size: 13px; }.brand-sub { display: none; }
+    .top-status { display: flex; gap: 6px; }.top-status #identity-label, .top-status #connection { display: none; }
+    .signout { padding: 7px 8px; font-size: 11px; }
+    .workspace { left: 8px; top: auto; bottom: 8px; width: calc(100vw - 16px); height: 46vh; max-height: 46vh; }
     .panel-head { padding: 15px 16px 12px; } h1 { font-size: 22px; }
-    .panel-content { padding: 13px 14px 18px; }.map-hint { right: 8px; bottom: 8px; max-width: 45vw; }
+    .panel-content { padding: 13px 14px 18px; }
+    .map-hint { display: none; }
+    body.placing .map-hint { display: block; top: 72px; bottom: auto; left: 8px; right: 8px; max-width: none; text-align: center; }
+    .maplibregl-ctrl-top-right { top: 68px; right: 8px; }
+    .map-legend { top: 142px; right: 8px; width: 174px; padding: 10px; }
+    .legend-list { grid-template-columns: 1fr; gap: 6px; }.legend-note { margin-top: 7px; font-size: 9px; }
+    .auth-card { padding: 22px 18px; }.auth-card h1 { font-size: 26px; }
+    .report-card { max-height: 92vh; padding: 18px 16px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
 <div id="map"></div>
+<canvas id="route-ink" aria-hidden="true"></canvas>
 <header class="topbar">
   <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><div class="brand-name">Light Up the Night<span class="brand-sub">JODHPUR RESPONSE NETWORK</span></div></div>
-  <nav class="role-tabs" aria-label="Workspace" role="tablist">
-    <button class="role-tab" role="tab" data-view="shelter" aria-selected="true">Shelter</button>
-    <button class="role-tab" role="tab" data-view="ngo" aria-selected="false">NGO</button>
-    <button class="role-tab" role="tab" data-view="volunteer" aria-selected="false">Volunteer</button>
-  </nav>
-  <div class="top-status"><span class="live-dot"></span><span id="connection">Connecting</span></div>
+  <div class="top-status"><span class="role-chip" id="identity-role">Verifying</span><span id="identity-label">Authentication required</span><span class="live-dot"></span><span id="connection">Connecting</span><button class="signout" id="signout" hidden>Sign out</button></div>
 </header>
 <aside class="workspace" id="workspace" aria-live="polite"></aside>
 <div class="map-hint" id="map-hint">Shelter view · report a location</div>
+<aside class="map-legend" id="map-legend" aria-label="Map legend" hidden>
+  <div class="legend-title">Map key</div>
+  <div class="legend-list">
+    <div class="legend-item"><span class="legend-symbol reported"></span>Needs review</div>
+    <div class="legend-item"><span class="legend-symbol assigned"></span>Planned</div>
+    <div class="legend-item"><span class="legend-symbol accepted"></span>Accepted</div>
+    <div class="legend-item"><span class="legend-symbol enroute"></span>En route</div>
+    <div class="legend-item"><span class="legend-symbol delivered"></span>Delivered</div>
+    <div class="legend-item"><span class="legend-symbol closed"></span>Rejected</div>
+    <div class="legend-item"><span class="legend-symbol centre"></span>Donation centre</div>
+    <div class="legend-item"><span class="legend-symbol route"></span>Road route</div>
+  </div>
+  <p class="legend-note">Grid is a coordinate reference, not streets. Colored routes follow road geometry; moving markers are not live GPS. Select a need marker for details. Drag to pan; scroll or pinch to zoom.</p>
+</aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
+<div class="auth-gate" id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <section class="auth-card">
+    <div class="auth-brand"><div class="brand-mark" aria-hidden="true">✳</div><div class="brand-name">Light Up the Night<span class="brand-sub">JODHPUR RESPONSE NETWORK</span></div></div>
+    <div class="eyebrow">Secure access</div>
+    <h1 id="auth-title">Who are you?</h1>
+    <p class="auth-copy">Choose your team. Access opens only when your signed-in account has been approved for that role.</p>
+    <div class="auth-options" role="group" aria-label="Choose your approved team">
+      <button class="auth-choice" type="button" data-auth-role="shelter" aria-pressed="false">Shelter</button>
+      <button class="auth-choice" type="button" data-auth-role="ngo" aria-pressed="false">NGO</button>
+      <button class="auth-choice" type="button" data-auth-role="volunteer" aria-pressed="false">Volunteer</button>
+    </div>
+    <div class="auth-fields" id="local-auth-fields" hidden>
+      <label class="auth-field">Local test username<input class="auth-input" id="local-username" autocomplete="username"></label>
+      <label class="auth-field">Local test password<input class="auth-input" id="local-password" type="password" autocomplete="current-password"></label>
+    </div>
+    <button class="primary auth-continue" id="auth-continue" type="button" disabled>Continue to sign in</button>
+    <p class="auth-message" id="auth-message">Checking identity provider…</p>
+    <p class="auth-error" id="auth-error" role="alert"></p>
+    <button class="signout auth-signout" id="auth-signout" type="button" hidden>Sign out of this account</button>
+    <p class="local-auth-note" id="local-auth-note" hidden>Local test session only. It does not authenticate your identity or prove your role.</p>
+  </section>
+</div>
+<div class="auth-gate report-gate" id="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-title" hidden>
+  <section class="auth-card report-card">
+    <div class="eyebrow">Shelter report</div>
+    <h1 id="report-title">Where is help needed?</h1>
+    <p class="auth-copy">Enter the location or pick a point on the map. Use a landmark, not a person's name or phone number.</p>
+    <form class="report-form" id="report-form">
+      <label>Need<input name="item" value="blanket" maxlength="30" required></label>
+      <label>Quantity<input name="qty" type="number" value="10" min="1" max="500" required></label>
+      <label>Priority<select name="priority"><option value="2">Normal</option><option value="3">High</option><option value="4">Urgent</option><option value="5">Critical</option></select></label>
+      <label>Shelter name<input name="reported_by" maxlength="60" placeholder="Shelter or outreach team"></label>
+      <label>Location details<textarea name="notes" maxlength="240" rows="2" placeholder="Landmark or safe meeting point"></textarea></label>
+      <div class="coordinate-row">
+        <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required></label>
+        <label>Longitude<input name="lng" type="number" step="any" min="-180" max="180" required></label>
+      </div>
+      <div class="report-actions"><button class="secondary" type="button" data-action="pick-location">Pick on map</button><button class="primary" type="submit">Send report</button></div>
+      <button class="quiet full" type="button" data-action="close-report">Cancel</button>
+    </form>
+  </section>
+</div>
+<script type="module">
+import { authenticateRole } from "./auth.js";
+
+const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(location.hostname);
+const COGNITO_CONFIG = { userPoolId: "", userPoolClientId: "", domain: "" };
+const identity = await authenticateRole(COGNITO_CONFIG, isLocalDevelopment);
+if (identity) {
+const maplibregl = window.maplibregl;
+const deck = window.deck;
 const map = new maplibregl.Map({
   container: "map",
-  // Temporary basemap. Swap for your Amazon Location style URL.
-  style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-  center: [73.0180, 26.2800], zoom: 12.5, pitch: 38
+  style: {
+    version: 8,
+    sources: {},
+    layers: [{ id: "background", type: "background",
+      paint: { "background-color": "#101919" } }],
+  },
+  center: [73.0180, 26.2800], zoom: 12.5, pitch: 0
 });
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 // Paste your ApiUrl here after sam deploy (no trailing slash).
 const API = ["localhost", "127.0.0.1"].includes(location.hostname) ? "" : "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com";
+const isDemoMode = isLocalDevelopment;
 let needs = [], volunteers = [], routes = [], centres = [], metrics = {};
-let view = localStorage.getItem("response-view") || "shelter";
-let activeVolunteerId = localStorage.getItem("response-volunteer") || "";
+const view = identity.role.toLowerCase();
+let activeVolunteerId = identity.volunteerId || "";
+document.getElementById("identity-role").textContent = identity.role;
+document.getElementById("identity-label").textContent = identity.displayName;
+document.getElementById("connection").textContent = "Connecting";
+document.getElementById("map-legend").hidden = false;
+document.getElementById("signout").hidden = false;
+document.getElementById("signout").addEventListener("click", async () => {
+  await identity.signOut();
+  sessionStorage.removeItem("requested-role");
+  location.reload();
+});
 let placingReport = false, toastTimer, lastAnimationUpdate = 0, staticRouteLayers = [];
 let needsById = new Map(), volunteersById = new Map(), motionRoutes = [];
+let stateEtag = "", stateLoading = false, stateMutationInFlight = 0;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function authHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (!isDemoMode) headers.Authorization = `Bearer ${await identity.getToken()}`;
+  return headers;
+}
 function apply(s) {
   needs = s.needs || [];
   volunteers = s.volunteers || [];
@@ -135,7 +279,9 @@ function apply(s) {
   metrics = s.route_metrics || {};
   needsById = new Map(needs.map(need => [need.id, need]));
   volunteersById = new Map(volunteers.map(volunteer => [volunteer.id, volunteer]));
-  if (!volunteersById.has(activeVolunteerId)) activeVolunteerId = volunteers[0]?.id || "";
+  if (isDemoMode && view === "volunteer" && !volunteersById.has(activeVolunteerId)) {
+    activeVolunteerId = volunteers[0]?.id || "";
+  }
 }
 const arcs = new deck.MapboxOverlay({ layers: [] });
 map.addControl(arcs);
@@ -159,6 +305,85 @@ function positionAlong(motion, t) {
   const fraction = Math.max(0, Math.min(1, (distance - segment.offset) / segment.length));
   return [segment.start[0] + fraction * (segment.end[0] - segment.start[0]), segment.start[1] + fraction * (segment.end[1] - segment.start[1])];
 }
+const routeInk = document.getElementById("route-ink");
+const ink = routeInk.getContext("2d");
+function projectMapPoint(location, width = routeInk.clientWidth, height = routeInk.clientHeight) {
+  const center = map.getCenter();
+  const world = 512 * 2 ** map.getZoom();
+  const mercator = (lng, lat) => {
+    const radians = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+    return [(lng + 180) / 360 * world,
+      (0.5 - Math.log((1 + Math.sin(radians)) / (1 - Math.sin(radians))) / (4 * Math.PI)) * world];
+  };
+  const centerPoint = mercator(center.lng, center.lat);
+  const point = mercator(location[0], location[1]);
+  return [width / 2 + point[0] - centerPoint[0], height / 2 + point[1] - centerPoint[1]];
+}
+function renderRouteInk(now = performance.now()) {
+  const width = routeInk.clientWidth, height = routeInk.clientHeight;
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  if (routeInk.width !== Math.round(width * ratio) || routeInk.height !== Math.round(height * ratio)) {
+    routeInk.width = Math.round(width * ratio);
+    routeInk.height = Math.round(height * ratio);
+  }
+  ink.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ink.clearRect(0, 0, width, height);
+  const screen = point => projectMapPoint(point, width, height);
+
+  ink.save();
+  ink.strokeStyle = "#d8ebe512";
+  ink.lineWidth = 1;
+  const grid = 72;
+  for (let x = width / 2 % grid; x < width; x += grid) {
+    ink.beginPath(); ink.moveTo(x, 0); ink.lineTo(x, height); ink.stroke();
+  }
+  for (let y = height / 2 % grid; y < height; y += grid) {
+    ink.beginPath(); ink.moveTo(0, y); ink.lineTo(width, y); ink.stroke();
+  }
+
+  for (const route of routes) {
+    const points = path(route).map(screen);
+    if (points.length < 2) continue;
+    const color = tint(route.volunteer_id);
+    ink.beginPath();
+    ink.moveTo(points[0][0], points[0][1]);
+    for (const point of points.slice(1)) ink.lineTo(point[0], point[1]);
+    ink.strokeStyle = `rgba(${color.join(",")},0.18)`;
+    ink.lineWidth = 10;
+    ink.lineJoin = "round";
+    ink.lineCap = "round";
+    ink.stroke();
+    ink.strokeStyle = `rgba(${color.join(",")},0.95)`;
+    ink.lineWidth = 3;
+    ink.stroke();
+  }
+
+  const movingT = (now % 16000) / 16000;
+  for (const motion of motionRoutes) {
+    const point = screen(positionAlong(motion, movingT));
+    const color = tint(motion.route.volunteer_id);
+    ink.beginPath(); ink.arc(point[0], point[1], 7, 0, Math.PI * 2);
+    ink.fillStyle = `rgb(${color.join(",")})`; ink.fill();
+    ink.strokeStyle = "#f4fff9"; ink.lineWidth = 2; ink.stroke();
+  }
+
+  for (const centre of centres) {
+    const [x, y] = screen([centre.lng, centre.lat]);
+    ink.fillStyle = "#78e2bd"; ink.fillRect(x - 5, y - 5, 10, 10);
+    ink.strokeStyle = "#effff8"; ink.lineWidth = 1.5; ink.strokeRect(x - 5, y - 5, 10, 10);
+  }
+
+  const colors = { reported: "#ffca71", open: "#4fc3ff", assigned: "#4fc3ff",
+    accepted: "#78e2bd", en_route: "#ff817b", delivered: "#ff9d3c", rejected: "#82908b" };
+  for (const need of needs) {
+    const [x, y] = screen([need.lng, need.lat]);
+    ink.beginPath(); ink.arc(x, y, 7, 0, Math.PI * 2);
+    ink.fillStyle = colors[need.status] || "#4fc3ff"; ink.fill();
+    ink.strokeStyle = "#ffffff"; ink.lineWidth = 2; ink.stroke();
+  }
+  ink.restore();
+}
+new ResizeObserver(() => renderRouteInk()).observe(routeInk);
 function drawArcs() {
   staticRouteLayers = [
     new deck.PathLayer({ id: "route-halo", data: routes, getPath: path,
@@ -171,20 +396,32 @@ function drawArcs() {
       getFillColor: [120, 255, 160], getRadius: 8, radiusUnits: "pixels", lineWidthMinPixels: 1 })
   ];
   motionRoutes = routes.map(prepareMotion);
+  renderRouteInk();
   updateMovers(performance.now(), true);
 }
 function updateMovers(now, force = false) {
   if (!force && (reducedMotion || document.hidden || now - lastAnimationUpdate < 33)) return;
   lastAnimationUpdate = now;
+  renderRouteInk(now);
   const t = (now % 16000) / 16000;
   const movers = new deck.ScatterplotLayer({ id: "movers", data: motionRoutes,
     getPosition: motion => positionAlong(motion, t), getFillColor: motion => tint(motion.route.volunteer_id),
     getLineColor: [245, 255, 250], stroked: true, lineWidthMinPixels: 2, getRadius: 6, radiusUnits: "pixels" });
   arcs.setProps({ layers: [...staticRouteLayers, movers] });
 }
-function move(now) { updateMovers(now); requestAnimationFrame(move); }
+function move(now) {
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  if (routeInk.width !== Math.round(routeInk.clientWidth * ratio)
+      || routeInk.height !== Math.round(routeInk.clientHeight * ratio)) {
+    map.resize();
+    renderRouteInk(now);
+  }
+  updateMovers(now);
+  requestAnimationFrame(move);
+}
 requestAnimationFrame(move);
-const color = ["case", ["==", ["get", "status"], "delivered"], "#ff9d3c", "#4fc3ff"];
+const color = ["match", ["get", "status"], "delivered", "#ff9d3c", "reported", "#ffca71",
+  "rejected", "#82908b", "accepted", "#78e2bd", "en_route", "#ff817b", "#4fc3ff"];
 
 function toGeoJSON() {
   return { type: "FeatureCollection", features: needs.map(n => ({
@@ -203,17 +440,23 @@ function refresh() {
 async function act(path, data) {
   const status = document.getElementById("connection");
   status.textContent = "Updating plan";
+  stateMutationInFlight += 1;
   try {
-    const res = await fetch(API + path, { method: "POST", headers: data ? { "Content-Type": "application/json" } : {}, body: data && JSON.stringify(data) });
+    const headers = await authHeaders(data ? { "Content-Type": "application/json" } : {});
+    const res = await fetch(API + path, { method: "POST", headers, body: data && JSON.stringify(data) });
     if (!res.ok) throw new Error(res.status);
+    stateEtag = res.headers.get("ETag") || stateEtag;
     apply(await res.json());
     refresh();
     showToast("Plan updated");
     return true;
   } catch (error) {
     status.textContent = "Offline";
-    showToast(error.message === "409" ? "Another update landed first. Try again." : "Could not save this update.");
+    showToast(error.message === "409" ? "Another update landed first. Try again." : error.message === "403" ? "This account is not allowed to perform that action." : "Could not save this update.");
+    if (error.message === "409") setTimeout(() => syncState(), 0);
     return false;
+  } finally {
+    stateMutationInFlight -= 1;
   }
 }
 
@@ -225,10 +468,38 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
 }
 
+async function syncState(render = true, initial = false) {
+  if (stateLoading || stateMutationInFlight || (document.hidden && !initial)) return false;
+  stateLoading = true;
+  try {
+    const headers = await authHeaders(stateEtag ? { "If-None-Match": stateEtag } : {});
+    const response = await fetch(API + "/state", { headers });
+    if (response.status === 304) return true;
+    if (!response.ok) throw new Error(response.status);
+    stateEtag = response.headers.get("ETag") || stateEtag;
+    apply(await response.json());
+    document.getElementById("connection").textContent = "Live plan";
+    if (render) refresh();
+    return true;
+  } catch (error) {
+    document.getElementById("connection").textContent = "Offline";
+    if (initial && ["401", "403"].includes(error.message)) {
+      document.getElementById("auth-gate").hidden = false;
+      document.getElementById("auth-error").textContent = "This account is not authorized for a workspace. Contact the coordinator.";
+    }
+    if (initial) {
+      document.getElementById("workspace").innerHTML = panelHeader("Connection unavailable", "Can’t load the response plan", "Start the local app with python app.py, then reload this page.");
+    }
+    return false;
+  } finally {
+    stateLoading = false;
+  }
+}
+
 function fmtDistance(metres) { return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`; }
 function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char])); }
 function statusTag(status) {
-  const cls = status === "assigned" ? "green" : status === "delivered" ? "" : "red";
+  const cls = ["assigned", "accepted", "en_route", "delivered"].includes(status) ? "green" : status === "open" ? "red" : status === "rejected" ? "muted" : "";
   return `<span class="tag ${cls}">${escapeHTML(status || "open")}</span>`;
 }
 function panelHeader(eyebrow, title, copy) {
@@ -237,21 +508,31 @@ function panelHeader(eyebrow, title, copy) {
 function needRow(need, action = "") {
   const title = `${escapeHTML(need.item)} · ${Number(need.qty)} units`;
   const location = need.reported_by ? `Reported by ${escapeHTML(need.reported_by)}` : `${Number(need.lat).toFixed(4)}, ${Number(need.lng).toFixed(4)}`;
-  const notes = need.notes ? ` · ${escapeHTML(need.notes)}` : "";
-  return `<div class="list-row" data-need="${escapeHTML(need.id)}"><div class="row-main"><div class="row-title">${title}</div><div class="row-meta">${location}${notes} · P${Number(need.priority || 2)}</div></div>${statusTag(need.status)}${action}</div>`;
+  const detail = need.close_reason || need.notes;
+  const notes = detail ? ` · ${escapeHTML(detail)}` : "";
+  const updated = need.updated_at || need.reported_at;
+  const updatedLabel = updated ? ` · ${new Date(updated).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}` : "";
+  const history = (need.activity || []).slice().reverse();
+  const timeline = history.length > 1 ? `<details class="activity"><summary>Activity · ${history.length}</summary><ol>${history.map(event => `<li>${escapeHTML(event.status.replaceAll("_", " "))} · ${escapeHTML(event.actor)} · ${new Date(event.at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}${event.note ? ` · ${escapeHTML(event.note)}` : ""}</li>`).join("")}</ol></details>` : "";
+  return `<div class="list-row" data-need="${escapeHTML(need.id)}"><div class="row-main"><div class="row-title">${title}</div><div class="row-meta">${location}${notes} · P${Number(need.priority || 2)}${updatedLabel}</div>${timeline}</div>${statusTag(need.status)}${action}</div>`;
 }
 function renderShelter() {
-  const active = needs.filter(need => need.status !== "delivered");
-  const openCount = active.filter(need => need.status === "open").length;
+  const active = needs.filter(need => !["delivered", "rejected"].includes(need.status));
+  const openCount = active.filter(need => need.status === "reported").length;
+  const closed = needs.filter(need => ["rejected", "delivered"].includes(need.status));
   return panelHeader("Shelter desk", "Report a need", "Mark where someone needs support. The response team can route help to this location.") +
-    `<div class="panel-content"><div class="stat-strip"><div class="stat"><strong>${openCount}</strong><span>Awaiting help</span></div><div class="stat"><strong>${active.length - openCount}</strong><span>In response</span></div><div class="stat"><strong>${needs.length}</strong><span>Total reports</span></div></div>
-    <div class="tool-row"><button class="primary full" data-action="place">${placingReport ? "Cancel map pin" : "+ Place a need on map"}</button></div>
+    `<div class="panel-content"><div class="stat-strip"><div class="stat"><strong>${openCount}</strong><span>Needs review</span></div><div class="stat"><strong>${active.length - openCount}</strong><span>In response</span></div><div class="stat"><strong>${needs.length}</strong><span>Total reports</span></div></div>
+    <div class="tool-row"><button class="primary full" data-action="place">+ New need report</button></div>
     <div class="section-label"><span>Recent reports</span><span>${active.length} active</span></div>
-    <div class="list">${active.length ? active.slice().reverse().map(need => needRow(need)).join("") : `<div class="empty">No open reports. Add a location when someone needs support.</div>`}</div></div>`;
+    <div class="list">${active.length ? active.slice().reverse().slice(0, 12).map(need => needRow(need)).join("") : `<div class="empty">No active reports. Add a location when someone needs support.</div>`}</div>
+    ${closed.length ? `<div class="section-label" style="margin-top:18px"><span>Closed reports</span><span>${closed.length}</span></div><div class="list">${closed.slice().reverse().slice(0, 5).map(need => needRow(need)).join("")}</div>` : ""}</div>`;
 }
 function renderNgo() {
   const activeRoutes = routes.length;
   const available = volunteers.filter(volunteer => volunteer.available !== false).length;
+  const review = needs.filter(need => need.status === "reported");
+  const unassigned = needs.filter(need => need.status === "open");
+  const rejected = needs.filter(need => need.status === "rejected");
   return panelHeader("Coordination desk", "Response overview", "Review incoming reports, rebalance capacity and keep the field team moving.") +
     `<div class="panel-content"><div class="stat-strip"><div class="stat"><strong>${metrics.unserved || 0}</strong><span>Unassigned</span></div><div class="stat"><strong>${activeRoutes}</strong><span>Active routes</span></div><div class="stat"><strong>${fmtDistance(metrics.distance_metres || 0)}</strong><span>Road plan</span></div></div>
     <div class="section-label"><span>Volunteer roster</span><span>${available}/${volunteers.length} on shift</span></div>
@@ -259,49 +540,47 @@ function renderNgo() {
       const route = routes.find(item => item.volunteer_id === volunteer.id);
       return `<div class="list-row"><div class="row-main"><div class="row-title">${escapeHTML(volunteer.name || volunteer.id)}</div><div class="row-meta">${route ? `${route.stops.filter(stop => stop.type === "drop").length} deliveries · ${fmtDistance(route.distance_metres)}` : "No active route"}</div></div>${volunteer.available === false ? `<span class="tag red">off shift</span>` : `<span class="tag green">available</span>`}<button class="row-action" data-action="availability" data-id="${escapeHTML(volunteer.id)}">${volunteer.available === false ? "Back on" : "Stand down"}</button></div>`;
     }).join("") || `<div class="empty">No volunteers are registered.</div>`}</div>
-    <div class="section-label" style="margin-top:20px"><span>Unassigned reports</span><span>${metrics.unserved || 0}</span></div>
-    <div class="list">${needs.filter(need => need.status === "open").slice(0, 8).map(need => needRow(need)).join("") || `<div class="empty">All current reports have a response plan.</div>`}</div>
-    <div class="tool-row" style="margin-top:18px"><button class="secondary" data-action="replan">Rebuild routes</button><button class="quiet" data-action="storm">Add demo surge</button></div></div>`;
+    <div class="section-label" style="margin-top:20px"><span>Needs review</span><span>${review.length}</span></div>
+    <div class="list">${review.slice().reverse().slice(0, 12).map(need => `<div class="report-entry">${needRow(need)}<div class="row-actions"><button class="primary" data-action="verify" data-id="${escapeHTML(need.id)}">Verify & route</button><button class="row-action" data-action="reject" data-id="${escapeHTML(need.id)}">Reject</button></div></div>`).join("") || `<div class="empty">No reports waiting for review.</div>`}</div>
+    <div class="section-label" style="margin-top:20px"><span>Unassigned verified reports</span><span>${unassigned.length}</span></div>
+    <div class="list">${unassigned.slice().reverse().slice(0, 8).map(need => needRow(need)).join("") || `<div class="empty">No verified reports are waiting for a volunteer.</div>`}</div>
+    ${rejected.length ? `<div class="section-label" style="margin-top:20px"><span>Rejected</span><span>${rejected.length}</span></div><div class="list">${rejected.slice().reverse().slice(0, 5).map(need => `<div class="report-entry">${needRow(need)}<div class="row-actions"><button class="secondary" data-action="reopen" data-id="${escapeHTML(need.id)}">Reopen report</button></div></div>`).join("")}</div>` : ""}
+    <div class="tool-row" style="margin-top:18px"><button class="secondary" data-action="replan">Rebuild routes</button>${isDemoMode ? `<button class="quiet" data-action="storm">Add demo surge</button>` : ""}</div></div>`;
 }
 function renderVolunteer() {
   const volunteer = volunteersById.get(activeVolunteerId);
   const route = routes.find(item => item.volunteer_id === activeVolunteerId);
   const stops = route?.stops.filter(stop => stop.type === "drop") || [];
+  const volunteerPicker = isDemoMode
+    ? `<label class="field-label">Volunteer<select class="volunteer-select" data-action="select-volunteer">${volunteers.map(item => `<option value="${escapeHTML(item.id)}" ${item.id === activeVolunteerId ? "selected" : ""}>${escapeHTML(item.name || item.id)}</option>`).join("")}</select></label>`
+    : `<div class="field-label">Verified volunteer profile<div class="row-title">${escapeHTML(volunteer?.name || "Profile not assigned")}</div></div>`;
   return panelHeader("Field team", "My route", "Follow your pickup and delivery plan. Confirm each delivery when support reaches its destination.") +
-    `<div class="panel-content"><label class="field-label">Volunteer<select class="volunteer-select" data-action="select-volunteer">${volunteers.map(item => `<option value="${escapeHTML(item.id)}" ${item.id === activeVolunteerId ? "selected" : ""}>${escapeHTML(item.name || item.id)}</option>`).join("")}</select></label>
+    `<div class="panel-content">${volunteerPicker}
     ${volunteer ? `<div class="tool-row"><button class="${volunteer.available === false ? "primary" : "secondary"} full" data-action="volunteer-status">${volunteer.available === false ? "Start my shift" : "End my shift"}</button></div>` : ""}
     <div class="stat-strip"><div class="stat"><strong>${stops.length}</strong><span>Deliveries</span></div><div class="stat"><strong>${route ? fmtDistance(route.distance_metres) : "0 m"}</strong><span>Road route</span></div><div class="stat"><strong>${route ? `${route.duration_minutes}m` : "—"}</strong><span>Est. time</span></div></div>
     <div class="section-label"><span>Delivery stops</span><span>${stops.filter(stop => needsById.get(stop.need_id)?.status === "delivered").length}/${stops.length} done</span></div>
     <div class="list">${stops.map(stop => {
       const need = needsById.get(stop.need_id) || { id: stop.need_id, item: stop.item, qty: stop.qty, status: stop.status || "assigned", lat: stop.lat, lng: stop.lng, priority: stop.priority };
       const delivered = need.status === "delivered" || stop.status === "completed";
-      return `<div class="list-row"><div class="row-main"><div class="row-title">Stop ${stop.order}: ${escapeHTML(need.item)} · ${Number(need.qty)} units</div><div class="row-meta">${Number(stop.lat).toFixed(4)}, ${Number(stop.lng).toFixed(4)} · P${Number(need.priority || stop.priority || 2)}</div></div>${delivered ? `<span class="tag green">done</span>` : `<button class="row-action" data-action="deliver" data-id="${escapeHTML(need.id)}">Delivered</button>`}</div>`;
+      const nextAction = { assigned: ["accept", "Accept stop"], accepted: ["start", "Start route"], en_route: ["deliver", "Delivered"] }[need.status];
+      const action = nextAction ? `<button class="row-action" data-action="${nextAction[0]}" data-id="${escapeHTML(need.id)}">${nextAction[1]}</button>` : "";
+      const timing = need.accepted_at || need.started_at ? ` · updated ${escapeHTML((need.updated_at || "").replace("T", " ").replace("Z", ""))}` : "";
+      return `<div class="list-row"><div class="row-main"><div class="row-title">Stop ${stop.order}: ${escapeHTML(need.item)} · ${Number(need.qty)} units</div><div class="row-meta">${Number(stop.lat).toFixed(4)}, ${Number(stop.lng).toFixed(4)} · P${Number(need.priority || stop.priority || 2)}${timing}</div></div>${delivered ? `<span class="tag green">done</span>` : statusTag(need.status)}${action}</div>`;
     }).join("") || `<div class="empty">No route assigned. Check with the NGO coordinator when your shift is active.</div>`}</div></div>`;
 }
 function renderWorkspace() {
   const workspace = document.getElementById("workspace");
   workspace.innerHTML = view === "shelter" ? renderShelter() : view === "ngo" ? renderNgo() : renderVolunteer();
-  for (const button of document.querySelectorAll(".role-tab")) {
-    button.setAttribute("aria-selected", String(button.dataset.view === view));
-  }
   document.body.classList.toggle("placing", placingReport && view === "shelter");
-  document.getElementById("map-hint").textContent = placingReport ? "Click the map to place the report · Escape to cancel" : view === "shelter" ? "Shelter view · reports are pinned by shelters" : view === "ngo" ? "NGO view · select a route to stand a volunteer down" : "Volunteer view · follow your assigned road route";
+  document.getElementById("map-hint").textContent = placingReport
+    ? "Click map to pin · Escape to cancel"
+    : view === "shelter" ? "Drag to pan · scroll to zoom · select a dot for details"
+      : view === "ngo" ? "Select a dot for details · drag to pan · scroll to zoom"
+        : "Follow road routes · drag to pan · scroll to zoom";
 }
-function useView(nextView) {
-  view = nextView;
-  localStorage.setItem("response-view", view);
-  placingReport = false;
-  renderWorkspace();
-  drawArcs();
-}
-document.querySelector(".role-tabs").addEventListener("click", event => {
-  const tab = event.target.closest("[data-view]");
-  if (tab) useView(tab.dataset.view);
-});
 document.getElementById("workspace").addEventListener("change", event => {
-  if (event.target.dataset.action === "select-volunteer") {
+  if (isDemoMode && event.target.dataset.action === "select-volunteer") {
     activeVolunteerId = event.target.value;
-    localStorage.setItem("response-volunteer", activeVolunteerId);
     renderWorkspace();
   }
 });
@@ -309,7 +588,19 @@ document.getElementById("workspace").addEventListener("click", async event => {
   const control = event.target.closest("[data-action]");
   if (!control) return;
   const action = control.dataset.action;
-  if (action === "place") { placingReport = !placingReport; renderWorkspace(); return; }
+  if (action === "place") { openReportForm(); return; }
+  if (action === "pick-location") {
+    document.getElementById("report-dialog").hidden = true;
+    placingReport = true;
+    renderWorkspace();
+    return;
+  }
+  if (action === "close-report") {
+    document.getElementById("report-dialog").hidden = true;
+    placingReport = false;
+    renderWorkspace();
+    return;
+  }
   if (action === "availability") {
     const volunteer = volunteersById.get(control.dataset.id);
     await act(`/volunteers/${encodeURIComponent(volunteer.id)}/${volunteer.available === false ? "available" : "dropout"}`);
@@ -318,62 +609,149 @@ document.getElementById("workspace").addEventListener("click", async event => {
     const volunteer = volunteersById.get(activeVolunteerId);
     await act(`/volunteers/${encodeURIComponent(activeVolunteerId)}/${volunteer?.available === false ? "available" : "dropout"}`);
   }
-  if (action === "deliver") await act(`/needs/${encodeURIComponent(control.dataset.id)}/deliver`);
+  if (["verify", "reopen"].includes(action)) {
+    await act(`/needs/${encodeURIComponent(control.dataset.id)}/${action}`);
+  }
+  if (action === "reject") {
+    const reason = prompt("Why is this report being rejected? The shelter will see the reason.");
+    if (reason?.trim()) await act(`/needs/${encodeURIComponent(control.dataset.id)}/reject`, { reason });
+  }
+  if (["accept", "start", "deliver"].includes(action)) {
+    await act(`/needs/${encodeURIComponent(control.dataset.id)}/${action}`, { volunteer_id: activeVolunteerId });
+  }
   if (action === "replan") await act("/solve");
   if (action === "storm") await act("/storm");
 });
 
-function openReportPopup(lngLat) {
-  const form = document.createElement("form");
-  form.className = "popup-form";
-  form.innerHTML = `<strong>New shelter report</strong>
-    <label>Need<input name="item" value="blanket" maxlength="30" required></label>
-    <label>Quantity<input name="qty" type="number" value="10" min="1" max="500" required></label>
-    <label>Priority<select name="priority"><option value="2">Normal</option><option value="3">High</option><option value="4">Urgent</option><option value="5">Critical</option></select></label>
-    <label>Shelter / reporter<input name="reported_by" maxlength="60" placeholder="Shelter name"></label>
-    <label>Location details<textarea name="notes" maxlength="240" rows="2" placeholder="Landmark or safe meeting point"></textarea></label>
-    <button>Send report to NGO</button>`;
-  const popup = new maplibregl.Popup({ closeButton: true, maxWidth: "300px" }).setLngLat(lngLat).setDOMContent(form).addTo(map);
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const button = form.querySelector("button");
-    button.disabled = true;
-    const saved = await act("/needs", { item: form.elements.item.value, qty: form.elements.qty.value,
-      priority: form.elements.priority.value, reported_by: form.elements.reported_by.value,
-      notes: form.elements.notes.value, lat: lngLat.lat, lng: lngLat.lng });
-    if (saved) { popup.remove(); placingReport = false; renderWorkspace(); }
-    else button.disabled = false;
-  });
+function openReportForm(lngLat = map.getCenter()) {
+  const form = document.getElementById("report-form");
+  form.elements.lat.value = Number(lngLat.lat).toFixed(6);
+  form.elements.lng.value = Number(lngLat.lng).toFixed(6);
+  document.getElementById("report-dialog").hidden = false;
+  placingReport = false;
+  renderWorkspace();
+  form.elements.namedItem("item").focus();
 }
-map.on("click", event => {
-  if (!placingReport || view !== "shelter" || !map.getLayer("core")) return;
-  const point = event.point, box = [[point.x - 12, point.y - 12], [point.x + 12, point.y + 12]];
-  if (map.queryRenderedFeatures(box, { layers: ["core"] }).length) return;
-  if (arcs.pickObject({ x: point.x, y: point.y, radius: 6 })) return;
-  openReportPopup(event.lngLat);
+document.getElementById("report-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('[type="submit"]');
+  button.disabled = true;
+  const saved = await act("/needs", {
+    item: form.elements.namedItem("item").value,
+    qty: form.elements.qty.value,
+    priority: form.elements.priority.value,
+    reported_by: form.elements.reported_by.value,
+    notes: form.elements.notes.value,
+    lat: form.elements.lat.value,
+    lng: form.elements.lng.value,
+  });
+  if (saved) {
+    document.getElementById("report-dialog").hidden = true;
+    form.reset();
+    button.disabled = false;
+  } else {
+    button.disabled = false;
+  }
 });
-document.addEventListener("keydown", event => { if (event.key === "Escape" && placingReport) { placingReport = false; renderWorkspace(); } });
-map.on("load", async () => {
+document.getElementById("report-dialog").addEventListener("click", event => {
+  const control = event.target.closest("[data-action]");
+  if (!control) return;
+  if (control.dataset.action === "pick-location") {
+    document.getElementById("report-dialog").hidden = true;
+    placingReport = true;
+    renderWorkspace();
+  } else if (control.dataset.action === "close-report") {
+    document.getElementById("report-dialog").hidden = true;
+    placingReport = false;
+    renderWorkspace();
+  }
+});
+function selectReportLocation(lngLat, point) {
+  if (!placingReport || view !== "shelter") return;
+  if (point) {
+    for (const need of needs) {
+      const position = projectMapPoint([need.lng, need.lat]);
+      if (Math.hypot(position[0] - point[0], position[1] - point[1]) < 16) {
+        showToast(`${need.item} · ${need.status} · priority ${need.priority || 2}`);
+        return;
+      }
+    }
+  }
   try {
-    const response = await fetch(API + "/state");
-    if (!response.ok) throw new Error(response.status);
-    apply(await response.json());
-  } catch {
-    document.getElementById("connection").textContent = "Offline";
-    document.getElementById("workspace").innerHTML = panelHeader("Connection unavailable", "Can’t load the response plan", "Start the local app with python app.py, then reload this page.");
+    if (point && map.getLayer("core")
+        && map.queryRenderedFeatures(point, { layers: ["core"] }).length) return;
+  } catch {}
+  openReportForm(lngLat);
+}
+let lastMapClickAt = 0;
+function inspectMapPoint(point) {
+  let closestNeed = null, closestNeedDistance = 18;
+  for (const need of needs) {
+    const position = projectMapPoint([need.lng, need.lat]);
+    const distance = Math.hypot(position[0] - point[0], position[1] - point[1]);
+    if (distance < closestNeedDistance) { closestNeed = need; closestNeedDistance = distance; }
+  }
+  if (closestNeed) {
+    map.flyTo({ center: [closestNeed.lng, closestNeed.lat], zoom: Math.max(14, map.getZoom()), duration: 700 });
+    const detail = closestNeed.notes ? ` · ${closestNeed.notes}` : "";
+    showToast(`${closestNeed.item} · ${closestNeed.qty} units · ${closestNeed.status} · priority ${closestNeed.priority || 2}${detail}`);
     return;
   }
+  let closestCentre = null, closestCentreDistance = 16;
+  for (const centre of centres) {
+    const position = projectMapPoint([centre.lng, centre.lat]);
+    const distance = Math.hypot(position[0] - point[0], position[1] - point[1]);
+    if (distance < closestCentreDistance) { closestCentre = centre; closestCentreDistance = distance; }
+  }
+  if (closestCentre) showToast(`${closestCentre.name || "Donation centre"}${closestCentre.stock ? " · supplies available" : ""}`);
+}
+function handleMapClick(lngLat, point) {
+  lastMapClickAt = performance.now();
+  if (placingReport && view === "shelter") selectReportLocation(lngLat, point);
+  else inspectMapPoint(point);
+}
+map.on("click", event => {
+  if (performance.now() - lastMapClickAt < 50) return;
+  handleMapClick(event.lngLat, event.point);
+});
+document.addEventListener("click", event => {
+  if (!event.target.matches(".maplibregl-canvas, #deckgl-overlay")) return;
+  if (performance.now() - lastMapClickAt < 50) return;
+  const canvas = map.getCanvas();
+  const rect = canvas.getBoundingClientRect();
+  const point = [event.clientX - rect.left, event.clientY - rect.top];
+  handleMapClick(map.unproject(point), point);
+}, true);
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  if (!document.getElementById("report-dialog").hidden) {
+    document.getElementById("report-dialog").hidden = true;
+    renderWorkspace();
+  } else if (placingReport) {
+    placingReport = false;
+    renderWorkspace();
+  }
+});
+let stateReady = false, mapReady = false, mapLayersReady = false;
+function initializeMapLayers() {
+  if (!stateReady || !mapReady || mapLayersReady) return;
+  mapLayersReady = true;
   map.addSource("needs", { type: "geojson", data: toGeoJSON() });
   map.addLayer({ id: "glow", type: "circle", source: "needs",
     paint: { "circle-color": color, "circle-radius": 22, "circle-blur": 1 } });
   map.addLayer({ id: "core", type: "circle", source: "needs",
     paint: { "circle-color": color, "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
   refresh();
+  setInterval(() => syncState(), 15000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncState(); });
   map.on("click", "core", event => {
     const need = needsById.get(event.features[0].properties.id);
     if (!need) return;
     map.flyTo({ center: [need.lng, need.lat], zoom: 14, duration: 1000 });
-    if (view === "ngo") showToast(`${need.item}: ${need.status} · priority ${need.priority || 2}`);
+    const reporter = need.reported_by ? ` · ${need.reported_by}` : "";
+    const notes = need.notes ? ` · ${need.notes}` : "";
+    showToast(`${need.item} · ${need.qty} units · ${need.status} · priority ${need.priority || 2}${reporter}${notes}`);
   });
   map.on("mouseenter", "core", () => map.getCanvas().style.cursor = placingReport ? "crosshair" : "pointer");
   map.on("mouseleave", "core", () => map.getCanvas().style.cursor = placingReport ? "crosshair" : "");
@@ -387,7 +765,28 @@ map.on("load", async () => {
       requestAnimationFrame(pulse);
     })();
   }
+}
+map.on("load", () => {
+  mapReady = true;
+  initializeMapLayers();
 });
+map.on("move", () => renderRouteInk());
+map.on("resize", () => renderRouteInk());
+window.addEventListener("resize", () => requestAnimationFrame(() => {
+  map.resize();
+  renderRouteInk();
+}));
+syncState(false, true).then(loaded => {
+  if (!loaded) return;
+  stateReady = true;
+  document.getElementById("connection").textContent = "Live plan";
+  renderWorkspace();
+  drawArcs();
+  setInterval(() => syncState(), 15000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncState(); });
+  initializeMapLayers();
+});
+}
 </script>
 </body>
 </html>

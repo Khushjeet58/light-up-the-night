@@ -1,7 +1,7 @@
 {
   "name": "light-up-the-night",
   "deploy": {
-    "build": "mkdir -p dist && cp index.html dist/index.html",
+    "build": "mkdir -p dist && cp index.html auth.js dist/",
     "output_directory": "dist"
   }
 }

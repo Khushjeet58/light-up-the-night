@@ -13,16 +13,21 @@ This is a prototype. All requests, volunteers and centres are sample data.
 - Replans when a volunteer drops out, keeping completed deliveries on record
 - **Storm** adds 15 urgent requests and 4 backup volunteers at once
 - Shelter workspace: pin a need, set its priority and include shelter or landmark details
-- NGO workspace: review open reports, routes and volunteer availability, then rebuild dispatch
-- Volunteer workspace: select a volunteer, follow their route and confirm deliveries
-- The role switch is a prototype workflow selector, not sign-in or access control
+- NGO workspace: verify or reject reports before dispatch, record rejection reasons, reopen cases, review routes and volunteer availability
+- Volunteer workspace: accept stops, start the route and confirm delivery; updates are timestamped in each report's activity history
+- Verified needs are optimized; pending review reports never enter a route, and active volunteer progress is kept during replans
+- Open workspaces synchronize changes every 15 seconds and refresh immediately when brought back into focus
+- Synthetic storm reports are available only in the localhost demo, not in deployed workspaces
+- The first screen asks for a team, then Cognito sign-in must confirm that account's approved role group
+- Accounts are invite-only and require TOTP MFA; coordinators assign exactly one Shelter, NGO or Volunteer group
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   U[Browser: MapLibre + deck.gl] --> A[AWS Amplify: static page]
-  U -->|HTTPS| G[API Gateway]
+  U -->|Cognito OAuth + MFA| C[Cognito user pool]
+  U -->|JWT| G[API Gateway authorizer]
   G --> L[Lambda: Python + OR-Tools]
   L --> D[(DynamoDB)]
 ```
@@ -54,6 +59,18 @@ python app.py
 
 Open http://localhost:8000.
 
+Localhost uses an explicitly labeled test-only role picker so the three workspaces can be previewed without a Cognito pool. It is not identity verification; deployed hosts do not have this bypass.
+
+Local fake accounts for testing the login form:
+
+| Workspace | Username | Password |
+|---|---|---|
+| Shelter | `shelter.test` | `ShelterTest!2026` |
+| NGO | `ngo.test` | `NgoTest!2026` |
+| Volunteer | `volunteer.test` | `VolunteerTest!2026` |
+
+These accounts are implemented in `dev-auth.js`, which the Amplify build deliberately excludes. They only test the local gate and must never be treated as real credentials or copied into a production user pool.
+
 ## Deploy the backend
 
 ```
@@ -64,12 +81,24 @@ sam deploy --guided
 
 Put the resulting API URL in the `const API` line of `index.html`, then deploy the page with Amplify.
 
+## Configure authenticated access
+
+Deploy the SAM stack before deploying the frontend. The HTTP API requires a Cognito JWT, and Lambda independently checks the role group on each request. The outputs include the user pool ID, web client ID and hosted UI domain; copy those values into `COGNITO_CONFIG` in `index.html`, along with the API URL.
+
+The Amplify build must publish both `index.html` and `auth.js`. The checked-in `amplify.jsonc` does this with `mkdir -p dist && cp index.html auth.js dist/`; update any existing hosted build setting to match before deploying the frontend.
+
+Self-signup is disabled. A coordinator must create each user in Cognito, verify their affiliation, and add exactly one group: `Shelter`, `NGO` or `Volunteer`. For a Volunteer account, set the admin-managed `custom:volunteer_id` attribute to the matching volunteer record. The pool requires authenticator-app MFA. The selected role on the first screen is only a request; Cognito group membership decides access.
+
+The Shelter API response contains only reports created by that authenticated account. A Volunteer response contains only the assigned volunteer's route and reports. NGO accounts can see and manage the shared dispatch state.
+
 ## Limitations
 
+- The map uses an offline coordinate grid when external basemap tiles are unavailable; grid lines are not streets, while colored routes use returned road geometry
 - Road distances, travel times and map paths use OSRM via `OSRM_BASE_URL` (defaults to the public OSRM demo server); if routing is unreachable, the planner falls back to straight-line distances and paths
 - Moving dots are an animation, not live volunteer tracking
-- No sign-in: anyone with the API address can change or reset the data
-- A real deployment needs verified requests, privacy protections and a partner NGO
+- The current live demo has not been migrated to the Cognito stack yet; do not use its public API for operational or identifying data
+- Do not enter recipient names, phone numbers or other identifying details. Use approximate locations and landmarks until retention rules and a privacy review are in place
+- A real deployment also needs a maintained routing service, monitoring/backups, shelter verification procedures and a partner NGO operating agreement
 
 ## AI assistance
 

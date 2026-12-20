@@ -2,6 +2,7 @@ import json
 import math
 import os
 from functools import lru_cache
+from datetime import datetime, timezone
 from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -16,6 +17,10 @@ REASSIGNMENT_PENALTY_METRES = 5_000
 DISTANCE_COST_SCALE = 1
 URGENT_DEADLINES_MINUTES = {4: 150, 5: 90}
 ROUTING_URL = os.environ.get("OSRM_BASE_URL", "https://router.project-osrm.org").rstrip("/")
+
+
+class WorkflowConflict(Exception):
+    pass
 
 
 def _distance_metres(first, second):
@@ -128,6 +133,17 @@ def _stock(centre, item, totals):
     return int(stock.get(item, 0))
 
 
+def record_need_status(need, status, actor, note=None):
+    timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    need["status"] = status
+    need["updated_at"] = timestamp
+    need[f"{status}_at"] = timestamp
+    event = {"status": status, "at": timestamp, "actor": actor}
+    if note:
+        event["note"] = note
+    need.setdefault("activity", []).append(event)
+
+
 def record_completed_stop(state, need):
     completed = None
     for route in state.get("routes", []):
@@ -152,7 +168,8 @@ def record_completed_stop(state, need):
 def solve(state, time_limit_seconds=5):
     """Plan capacity- and time-bounded routes; mutate and return the shared state."""
     volunteers = state.get("volunteers", [])
-    pending = [n for n in state.get("needs", []) if n.get("status") in ("open", "assigned")]
+    pending = [n for n in state.get("needs", [])
+               if n.get("status") in ("open", "assigned", "accepted", "en_route")]
     if not volunteers:
         for need in pending:
             need.update(status="open", volunteer_id=None)
@@ -162,6 +179,7 @@ def solve(state, time_limit_seconds=5):
         return state
 
     old_assignments = {n["id"]: n.get("volunteer_id") for n in pending}
+    old_statuses = {n["id"]: n.get("status") for n in pending}
     delivered = {n["id"]: n for n in state.get("needs", [])
                  if n.get("status") == "delivered"}
     completed_stops = {stop["need_id"]: stop for stop in state.get("completed_stops", [])}
@@ -353,7 +371,18 @@ def solve(state, time_limit_seconds=5):
                 stops.append(stop)
                 if data["type"] == "drop":
                     need = next(n for n in pending if n["id"] == data["need_id"])
-                    need.update(status="assigned", volunteer_id=volunteer["id"],
+                    previous_status = old_statuses[need["id"]]
+                    previous_volunteer = old_assignments.get(need["id"])
+                    if (previous_status in ("accepted", "en_route")
+                            and previous_volunteer == volunteer["id"]):
+                        status = previous_status
+                    else:
+                        status = "assigned"
+                        if previous_volunteer != volunteer["id"]:
+                            note = (f"Reassigned from {previous_volunteer} to {volunteer['id']}"
+                                    if previous_volunteer else f"Assigned to {volunteer['id']}")
+                            record_need_status(need, status, "dispatch", note)
+                    need.update(status=status, volunteer_id=volunteer["id"],
                                 route_id=volunteer["id"], route_order=order)
             index = solution.Value(routing.NextVar(index))
         if order:
