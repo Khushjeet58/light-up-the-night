@@ -8,12 +8,15 @@ const config = {
     domain: process.env.COGNITO_DOMAIN || "light-up-night-044256531400-ap-south-1.auth.ap-south-1.amazoncognito.com",
   },
   apiUrl: (process.env.API_URL || "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com").replace(/\/$/, ""),
+  publicDemo: true,
 };
 
 await mkdir("dist", { recursive: true });
 await Promise.all([
   copyFile("index.html", "dist/index.html"),
   copyFile("auth.js", "dist/auth.js"),
+  copyFile("dev-auth.js", "dist/dev-auth.js"),
+  copyFile("state.json", "dist/state.json"),
 ]);
 await writeFile(
   "dist/runtime-config.js",
