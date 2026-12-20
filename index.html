@@ -9,75 +9,181 @@
 <script src="https://cdn.jsdelivr.net/npm/deck.gl@9.0.38/dist.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  html, body, #map { margin: 0; height: 100%; background: #07101f; }
-  header { position: fixed; top: 16px; left: 16px; right: 16px; max-width: 320px;
-    color: #eaf4ff; font-family: "Baloo 2", system-ui, sans-serif;
-    text-shadow: 0 2px 8px #000; pointer-events: none; }
-  h1 { margin: 0; font-size: 2rem; line-height: 1.1; }
-  p { margin: 6px 0 0; }
+  :root { color-scheme: dark; --ink: #f2f5f2; --muted: #9daaa6; --line: #ffffff19;
+    --panel: #111b1b; --panel-2: #182525; --mint: #78e2bd; --amber: #ffca71; --red: #ff817b; }
+  * { box-sizing: border-box; }
+  html, body, #map { margin: 0; height: 100%; background: #101919; }
+  body { color: var(--ink); font-family: "Baloo 2", "Trebuchet MS", sans-serif; }
+  button, input, select, textarea { font: inherit; }
+  button { color: inherit; }
+  #map { position: fixed; inset: 0; }
+  .topbar { position: fixed; z-index: 4; top: 14px; left: 14px; right: 14px; height: 62px;
+    display: flex; align-items: center; gap: 22px; padding: 8px 14px; border: 1px solid var(--line);
+    background: #101919eF; box-shadow: 0 14px 36px #0005; backdrop-filter: blur(18px); }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+  .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; color: #10201b;
+    background: var(--mint); font-weight: 700; font-size: 20px; }
+  .brand-name { font-weight: 700; line-height: 1; }
+  .brand-sub { display: block; color: var(--muted); font: 10px/1.5 sans-serif; letter-spacing: 0; }
+  .role-tabs { display: flex; gap: 4px; padding: 4px; background: #ffffff0b; }
+  .role-tab { border: 0; background: transparent; padding: 8px 13px; color: var(--muted); cursor: pointer; }
+  .role-tab[aria-selected="true"] { color: #13231d; background: var(--mint); font-weight: 700; }
+  .top-status { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #cbd4d1; font: 12px sans-serif; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px #78e2bd99; }
+  .workspace { position: fixed; z-index: 3; left: 14px; top: 90px; bottom: 14px; width: min(390px, calc(100vw - 28px));
+    display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); background: #111b1bf2;
+    box-shadow: 0 20px 55px #0005; backdrop-filter: blur(16px); animation: rise .24s ease-out; }
+  .panel-head { padding: 20px 20px 16px; border-bottom: 1px solid var(--line); }
+  .eyebrow { color: var(--mint); text-transform: uppercase; font: 700 10px sans-serif; letter-spacing: 1.2px; }
+  h1 { margin: 5px 0 2px; font-size: 25px; line-height: 1.1; }
+  .subcopy { margin: 0; color: var(--muted); font: 13px/1.45 sans-serif; }
+  .panel-content { min-height: 0; overflow: auto; padding: 16px 18px 22px; scrollbar-color: #ffffff2b transparent; }
+  .section-label { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 10px;
+    color: #bdc9c5; text-transform: uppercase; font: 700 10px sans-serif; letter-spacing: 1px; }
+  .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 18px; border: 1px solid var(--line); }
+  .stat { padding: 12px 10px; border-right: 1px solid var(--line); }
+  .stat:last-child { border: 0; }
+  .stat strong { display: block; font-size: 21px; line-height: 1.1; }
+  .stat span { color: var(--muted); font: 10px sans-serif; }
+  .primary, .secondary, .quiet { min-height: 38px; border: 1px solid transparent; padding: 8px 12px; cursor: pointer; }
+  .primary { color: #10201b; background: var(--mint); font-weight: 700; }
+  .primary:hover { background: #a0f0d4; }
+  .secondary { border-color: #ffffff27; background: #ffffff0b; }
+  .secondary:hover, .quiet:hover { background: #ffffff18; }
+  .quiet { color: var(--muted); background: transparent; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .full { width: 100%; }
+  .tool-row { display: flex; gap: 8px; margin: 0 0 17px; }
+  .tool-row > * { flex: 1; }
+  .list { display: grid; gap: 8px; }
+  .list-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--panel-2);
+    border-left: 2px solid #ffffff20; animation: appear .28s both; }
+  .list-row:nth-child(2) { animation-delay: 35ms; }
+  .list-row:nth-child(3) { animation-delay: 70ms; }
+  .row-main { min-width: 0; flex: 1; }
+  .row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
+  .row-meta { color: var(--muted); font: 11px/1.5 sans-serif; }
+  .tag { flex: 0 0 auto; padding: 3px 7px; color: var(--amber); background: #ffca7119; font: 10px sans-serif; }
+  .tag.green { color: var(--mint); background: #78e2bd18; }
+  .tag.red { color: var(--red); background: #ff817b18; }
+  .row-action { flex: 0 0 auto; border: 1px solid #ffffff24; background: transparent; padding: 6px 8px; cursor: pointer; }
+  .empty { padding: 20px 10px; color: var(--muted); text-align: center; font: 13px/1.5 sans-serif; }
+  .volunteer-select, .field { width: 100%; min-height: 40px; border: 1px solid #ffffff26; border-radius: 0;
+    padding: 8px 10px; color: var(--ink); background: #172323; }
+  .field { margin-top: 5px; }
+  .field-label { display: block; margin: 10px 0; color: #c4cfcc; font: 12px sans-serif; }
+  .map-hint { position: fixed; z-index: 2; right: 20px; bottom: 18px; padding: 9px 12px; color: #d3ddda;
+    border: 1px solid var(--line); background: #101919dc; font: 11px sans-serif; backdrop-filter: blur(12px); }
+  body.placing #map canvas { cursor: crosshair !important; }
+  .toast { position: fixed; z-index: 6; left: 50%; bottom: 22px; transform: translate(-50%, 14px); opacity: 0;
+    max-width: calc(100vw - 28px); padding: 10px 14px; color: var(--ink); background: #243633;
+    border: 1px solid #ffffff26; font: 13px sans-serif; pointer-events: none; transition: .2s ease; }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  .maplibregl-popup-content { color: #15201d; font: 13px sans-serif; }
+  .popup-form { width: 230px; }
+  .popup-form input, .popup-form select, .popup-form textarea { width: 100%; margin: 4px 0 8px; padding: 7px;
+    border: 1px solid #ccd3d0; background: white; color: #17201d; font: 12px sans-serif; }
+  .popup-form button { width: 100%; padding: 8px; border: 0; background: #18795b; color: white; font: 700 12px sans-serif; cursor: pointer; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes appear { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 700px) {
+    .topbar { top: 8px; left: 8px; right: 8px; height: 56px; gap: 8px; padding: 6px 8px; }
+    .brand { min-width: auto; gap: 7px; }.brand-mark { width: 30px; height: 30px; }
+    .brand-name { font-size: 13px; }.brand-sub, .top-status { display: none; }
+    .role-tabs { margin-left: auto; }.role-tab { padding: 8px 9px; font-size: 12px; }
+    .workspace { left: 8px; top: 72px; bottom: 8px; width: min(360px, calc(100vw - 16px)); max-height: 56vh; }
+    .panel-head { padding: 15px 16px 12px; } h1 { font-size: 22px; }
+    .panel-content { padding: 13px 14px 18px; }.map-hint { right: 8px; bottom: 8px; max-width: 45vw; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<header>
-  <h1>Light Up the Night</h1>
-  <p id="count" aria-live="polite">Loading needs…</p>
-  <p>Tap a light to deliver it. Tap a route if that volunteer drops out. Tap the map to add a need. Sample data.</p>
-  <p style="pointer-events:auto"><button id="storm">Storm</button> <button id="reset">Reset</button></p>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">✳</div><div class="brand-name">Light Up the Night<span class="brand-sub">JODHPUR RESPONSE NETWORK</span></div></div>
+  <nav class="role-tabs" aria-label="Workspace" role="tablist">
+    <button class="role-tab" role="tab" data-view="shelter" aria-selected="true">Shelter</button>
+    <button class="role-tab" role="tab" data-view="ngo" aria-selected="false">NGO</button>
+    <button class="role-tab" role="tab" data-view="volunteer" aria-selected="false">Volunteer</button>
+  </nav>
+  <div class="top-status"><span class="live-dot"></span><span id="connection">Connecting</span></div>
 </header>
+<aside class="workspace" id="workspace" aria-live="polite"></aside>
+<div class="map-hint" id="map-hint">Shelter view · report a location</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const map = new maplibregl.Map({
   container: "map",
   // Temporary basemap. Swap for your Amazon Location style URL.
   style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-  center: [73.0180, 26.2800], zoom: 12.5, pitch: 50
+  center: [73.0180, 26.2800], zoom: 12.5, pitch: 38
 });
 // Paste your ApiUrl here after sam deploy (no trailing slash).
-const API = location.hostname === "localhost" ? "" : "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com";
+const API = ["localhost", "127.0.0.1"].includes(location.hostname) ? "" : "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com";
 let needs = [], volunteers = [], routes = [], centres = [], metrics = {};
+let view = localStorage.getItem("response-view") || "shelter";
+let activeVolunteerId = localStorage.getItem("response-volunteer") || "";
+let placingReport = false, toastTimer, lastAnimationUpdate = 0, staticRouteLayers = [];
+let needsById = new Map(), volunteersById = new Map(), motionRoutes = [];
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function apply(s) {
-  ({ needs, volunteers } = s);
+  needs = s.needs || [];
+  volunteers = s.volunteers || [];
   routes = s.routes || [];
   centres = s.donation_centres || [];
   metrics = s.route_metrics || {};
+  needsById = new Map(needs.map(need => [need.id, need]));
+  volunteersById = new Map(volunteers.map(volunteer => [volunteer.id, volunteer]));
+  if (!volunteersById.has(activeVolunteerId)) activeVolunteerId = volunteers[0]?.id || "";
 }
 const arcs = new deck.MapboxOverlay({ layers: [] });
 map.addControl(arcs);
 
 const COLORS = [[255,209,102], [6,214,160], [239,71,111], [180,140,255], [255,255,255], [255,140,66]];
 const tint = id => COLORS[Math.max(0, volunteers.findIndex(v => v.id === id)) % COLORS.length];
-const path = r => r.stops.map(s => [s.lng, s.lat]);
-function along(points, t) {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
-  let left = t * lengths.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i] && lengths[i] > 0) {
-      const f = left / lengths[i];
-      return [0, 1].map(k => points[i][k] + f * (points[i + 1][k] - points[i][k]));
-    }
-    left -= lengths[i];
+const path = r => r.geometry || r.stops.map(s => [s.lng, s.lat]);
+function prepareMotion(route) {
+  const points = path(route), segments = [];
+  let total = 0;
+  for (let index = 1; index < points.length; index++) {
+    const length = Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]);
+    if (length > 0) { segments.push({ start: points[index - 1], end: points[index], length, offset: total }); total += length; }
   }
-  return points[points.length - 1];
+  return { route, segments, total };
 }
-function drawArcs(now = performance.now()) {
-  const t = (now % 12000) / 12000;
-  arcs.setProps({ layers: [
+function positionAlong(motion, t) {
+  if (!motion.total || !motion.segments.length) return motion.route.stops[0] ? [motion.route.stops[0].lng, motion.route.stops[0].lat] : [0, 0];
+  const distance = t * motion.total;
+  const segment = motion.segments.find(item => distance <= item.offset + item.length) || motion.segments[motion.segments.length - 1];
+  const fraction = Math.max(0, Math.min(1, (distance - segment.offset) / segment.length));
+  return [segment.start[0] + fraction * (segment.end[0] - segment.start[0]), segment.start[1] + fraction * (segment.end[1] - segment.start[1])];
+}
+function drawArcs() {
+  staticRouteLayers = [
+    new deck.PathLayer({ id: "route-halo", data: routes, getPath: path,
+      getColor: r => [...tint(r.volunteer_id), 45], getWidth: 11, widthUnits: "pixels", pickable: false }),
     new deck.PathLayer({ id: "routes", data: routes, getPath: path,
-      getColor: r => [...tint(r.volunteer_id), 190], getWidth: 5, widthUnits: "pixels",
-      pickable: true,
-      onClick: info => {
-        const onDot = map.queryRenderedFeatures([info.x, info.y], { layers: ["core"] }).length;
-        if (!onDot) act(`/volunteers/${info.object.volunteer_id}/dropout`);
-      } }),
+      getColor: r => [...tint(r.volunteer_id), 220], getWidth: 3, widthUnits: "pixels",
+      pickable: view === "ngo",
+      onClick: info => info.object && act(`/volunteers/${info.object.volunteer_id}/dropout`) }),
     new deck.ScatterplotLayer({ id: "centres", data: centres, getPosition: c => [c.lng, c.lat],
-      getFillColor: [120, 255, 160], getRadius: 9, radiusUnits: "pixels" }),
-    new deck.ScatterplotLayer({ id: "movers", data: routes, getPosition: r => along(path(r), t),
-      getFillColor: r => tint(r.volunteer_id), getLineColor: [255, 255, 255], stroked: true,
-      lineWidthMinPixels: 2, getRadius: 8, radiusUnits: "pixels",
-      updateTriggers: { getPosition: now } })
-  ]});
+      getFillColor: [120, 255, 160], getRadius: 8, radiusUnits: "pixels", lineWidthMinPixels: 1 })
+  ];
+  motionRoutes = routes.map(prepareMotion);
+  updateMovers(performance.now(), true);
 }
-(function move(now) { if (routes.length) drawArcs(now); requestAnimationFrame(move); })(0);
+function updateMovers(now, force = false) {
+  if (!force && (reducedMotion || document.hidden || now - lastAnimationUpdate < 33)) return;
+  lastAnimationUpdate = now;
+  const t = (now % 16000) / 16000;
+  const movers = new deck.ScatterplotLayer({ id: "movers", data: motionRoutes,
+    getPosition: motion => positionAlong(motion, t), getFillColor: motion => tint(motion.route.volunteer_id),
+    getLineColor: [245, 255, 250], stroked: true, lineWidthMinPixels: 2, getRadius: 6, radiusUnits: "pixels" });
+  arcs.setProps({ layers: [...staticRouteLayers, movers] });
+}
+function move(now) { updateMovers(now); requestAnimationFrame(move); }
+requestAnimationFrame(move);
 const color = ["case", ["==", ["get", "status"], "delivered"], "#ff9d3c", "#4fc3ff"];
 
 function toGeoJSON() {
@@ -88,80 +194,196 @@ function toGeoJSON() {
   }))};
 }
 function refresh() {
-  map.getSource("needs").setData(toGeoJSON());
+  if (map.getSource("needs")) map.getSource("needs").setData(toGeoJSON());
   drawArcs();
-  const lit = needs.filter(n => n.status === "delivered").length;
-  document.getElementById("count").textContent = `${lit} of ${needs.length} streets lit · ${((metrics.distance_metres || 0) / 1000).toFixed(1)} km planned · ${metrics.unserved || 0} waiting`;
+  document.getElementById("connection").textContent = "Live plan";
+  renderWorkspace();
 }
 
 async function act(path, data) {
-  document.getElementById("count").textContent = "Planning routes…";
+  const status = document.getElementById("connection");
+  status.textContent = "Updating plan";
   try {
-    const res = await fetch(API + path, { method: "POST", body: data && JSON.stringify(data) });
+    const res = await fetch(API + path, { method: "POST", headers: data ? { "Content-Type": "application/json" } : {}, body: data && JSON.stringify(data) });
     if (!res.ok) throw new Error(res.status);
     apply(await res.json());
     refresh();
-  } catch {
-    document.getElementById("count").textContent = "That didn’t save. Is app.py running?";
+    showToast("Plan updated");
+    return true;
+  } catch (error) {
+    status.textContent = "Offline";
+    showToast(error.message === "409" ? "Another update landed first. Try again." : "Could not save this update.");
+    return false;
   }
 }
 
-map.on("click", e => {
-  if (!map.getLayer("core")) return;
-  const p = e.point, box = [[p.x - 12, p.y - 12], [p.x + 12, p.y + 12]];
-  if (map.queryRenderedFeatures(box, { layers: ["core"] }).length) return;
-  if (arcs.pickObject({ x: p.x, y: p.y, radius: 6 })) return;
-
-  const form = document.createElement("form");
-  form.innerHTML = `<p><label>Item <input name="item" value="blanket" maxlength="30" required></label></p>
-    <p><label>Quantity <input name="qty" type="number" value="10" min="1" max="500" required></label></p>
-    <button>Add need</button>`;
-  const popup = new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(form).addTo(map);
-  form.onsubmit = ev => {
-    ev.preventDefault();
-    act("/needs", { item: form.elements.namedItem("item").value, qty: form.elements.qty.value,
-                    lat: e.lngLat.lat, lng: e.lngLat.lng });
-    popup.remove();
-  };
-});
-
-for (const id of ["storm", "reset"]) {
-  const button = document.getElementById(id);
-  button.onclick = async () => {
-    button.disabled = true;
-    await act(`/${id}`);
-    button.disabled = false;
-  };
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
 }
 
+function fmtDistance(metres) { return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`; }
+function escapeHTML(value) { return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char])); }
+function statusTag(status) {
+  const cls = status === "assigned" ? "green" : status === "delivered" ? "" : "red";
+  return `<span class="tag ${cls}">${escapeHTML(status || "open")}</span>`;
+}
+function panelHeader(eyebrow, title, copy) {
+  return `<div class="panel-head"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="subcopy">${copy}</p></div>`;
+}
+function needRow(need, action = "") {
+  const title = `${escapeHTML(need.item)} · ${Number(need.qty)} units`;
+  const location = need.reported_by ? `Reported by ${escapeHTML(need.reported_by)}` : `${Number(need.lat).toFixed(4)}, ${Number(need.lng).toFixed(4)}`;
+  const notes = need.notes ? ` · ${escapeHTML(need.notes)}` : "";
+  return `<div class="list-row" data-need="${escapeHTML(need.id)}"><div class="row-main"><div class="row-title">${title}</div><div class="row-meta">${location}${notes} · P${Number(need.priority || 2)}</div></div>${statusTag(need.status)}${action}</div>`;
+}
+function renderShelter() {
+  const active = needs.filter(need => need.status !== "delivered");
+  const openCount = active.filter(need => need.status === "open").length;
+  return panelHeader("Shelter desk", "Report a need", "Mark where someone needs support. The response team can route help to this location.") +
+    `<div class="panel-content"><div class="stat-strip"><div class="stat"><strong>${openCount}</strong><span>Awaiting help</span></div><div class="stat"><strong>${active.length - openCount}</strong><span>In response</span></div><div class="stat"><strong>${needs.length}</strong><span>Total reports</span></div></div>
+    <div class="tool-row"><button class="primary full" data-action="place">${placingReport ? "Cancel map pin" : "+ Place a need on map"}</button></div>
+    <div class="section-label"><span>Recent reports</span><span>${active.length} active</span></div>
+    <div class="list">${active.length ? active.slice().reverse().map(need => needRow(need)).join("") : `<div class="empty">No open reports. Add a location when someone needs support.</div>`}</div></div>`;
+}
+function renderNgo() {
+  const activeRoutes = routes.length;
+  const available = volunteers.filter(volunteer => volunteer.available !== false).length;
+  return panelHeader("Coordination desk", "Response overview", "Review incoming reports, rebalance capacity and keep the field team moving.") +
+    `<div class="panel-content"><div class="stat-strip"><div class="stat"><strong>${metrics.unserved || 0}</strong><span>Unassigned</span></div><div class="stat"><strong>${activeRoutes}</strong><span>Active routes</span></div><div class="stat"><strong>${fmtDistance(metrics.distance_metres || 0)}</strong><span>Road plan</span></div></div>
+    <div class="section-label"><span>Volunteer roster</span><span>${available}/${volunteers.length} on shift</span></div>
+    <div class="list">${volunteers.map(volunteer => {
+      const route = routes.find(item => item.volunteer_id === volunteer.id);
+      return `<div class="list-row"><div class="row-main"><div class="row-title">${escapeHTML(volunteer.name || volunteer.id)}</div><div class="row-meta">${route ? `${route.stops.filter(stop => stop.type === "drop").length} deliveries · ${fmtDistance(route.distance_metres)}` : "No active route"}</div></div>${volunteer.available === false ? `<span class="tag red">off shift</span>` : `<span class="tag green">available</span>`}<button class="row-action" data-action="availability" data-id="${escapeHTML(volunteer.id)}">${volunteer.available === false ? "Back on" : "Stand down"}</button></div>`;
+    }).join("") || `<div class="empty">No volunteers are registered.</div>`}</div>
+    <div class="section-label" style="margin-top:20px"><span>Unassigned reports</span><span>${metrics.unserved || 0}</span></div>
+    <div class="list">${needs.filter(need => need.status === "open").slice(0, 8).map(need => needRow(need)).join("") || `<div class="empty">All current reports have a response plan.</div>`}</div>
+    <div class="tool-row" style="margin-top:18px"><button class="secondary" data-action="replan">Rebuild routes</button><button class="quiet" data-action="storm">Add demo surge</button></div></div>`;
+}
+function renderVolunteer() {
+  const volunteer = volunteersById.get(activeVolunteerId);
+  const route = routes.find(item => item.volunteer_id === activeVolunteerId);
+  const stops = route?.stops.filter(stop => stop.type === "drop") || [];
+  return panelHeader("Field team", "My route", "Follow your pickup and delivery plan. Confirm each delivery when support reaches its destination.") +
+    `<div class="panel-content"><label class="field-label">Volunteer<select class="volunteer-select" data-action="select-volunteer">${volunteers.map(item => `<option value="${escapeHTML(item.id)}" ${item.id === activeVolunteerId ? "selected" : ""}>${escapeHTML(item.name || item.id)}</option>`).join("")}</select></label>
+    ${volunteer ? `<div class="tool-row"><button class="${volunteer.available === false ? "primary" : "secondary"} full" data-action="volunteer-status">${volunteer.available === false ? "Start my shift" : "End my shift"}</button></div>` : ""}
+    <div class="stat-strip"><div class="stat"><strong>${stops.length}</strong><span>Deliveries</span></div><div class="stat"><strong>${route ? fmtDistance(route.distance_metres) : "0 m"}</strong><span>Road route</span></div><div class="stat"><strong>${route ? `${route.duration_minutes}m` : "—"}</strong><span>Est. time</span></div></div>
+    <div class="section-label"><span>Delivery stops</span><span>${stops.filter(stop => needsById.get(stop.need_id)?.status === "delivered").length}/${stops.length} done</span></div>
+    <div class="list">${stops.map(stop => {
+      const need = needsById.get(stop.need_id) || { id: stop.need_id, item: stop.item, qty: stop.qty, status: stop.status || "assigned", lat: stop.lat, lng: stop.lng, priority: stop.priority };
+      const delivered = need.status === "delivered" || stop.status === "completed";
+      return `<div class="list-row"><div class="row-main"><div class="row-title">Stop ${stop.order}: ${escapeHTML(need.item)} · ${Number(need.qty)} units</div><div class="row-meta">${Number(stop.lat).toFixed(4)}, ${Number(stop.lng).toFixed(4)} · P${Number(need.priority || stop.priority || 2)}</div></div>${delivered ? `<span class="tag green">done</span>` : `<button class="row-action" data-action="deliver" data-id="${escapeHTML(need.id)}">Delivered</button>`}</div>`;
+    }).join("") || `<div class="empty">No route assigned. Check with the NGO coordinator when your shift is active.</div>`}</div></div>`;
+}
+function renderWorkspace() {
+  const workspace = document.getElementById("workspace");
+  workspace.innerHTML = view === "shelter" ? renderShelter() : view === "ngo" ? renderNgo() : renderVolunteer();
+  for (const button of document.querySelectorAll(".role-tab")) {
+    button.setAttribute("aria-selected", String(button.dataset.view === view));
+  }
+  document.body.classList.toggle("placing", placingReport && view === "shelter");
+  document.getElementById("map-hint").textContent = placingReport ? "Click the map to place the report · Escape to cancel" : view === "shelter" ? "Shelter view · reports are pinned by shelters" : view === "ngo" ? "NGO view · select a route to stand a volunteer down" : "Volunteer view · follow your assigned road route";
+}
+function useView(nextView) {
+  view = nextView;
+  localStorage.setItem("response-view", view);
+  placingReport = false;
+  renderWorkspace();
+  drawArcs();
+}
+document.querySelector(".role-tabs").addEventListener("click", event => {
+  const tab = event.target.closest("[data-view]");
+  if (tab) useView(tab.dataset.view);
+});
+document.getElementById("workspace").addEventListener("change", event => {
+  if (event.target.dataset.action === "select-volunteer") {
+    activeVolunteerId = event.target.value;
+    localStorage.setItem("response-volunteer", activeVolunteerId);
+    renderWorkspace();
+  }
+});
+document.getElementById("workspace").addEventListener("click", async event => {
+  const control = event.target.closest("[data-action]");
+  if (!control) return;
+  const action = control.dataset.action;
+  if (action === "place") { placingReport = !placingReport; renderWorkspace(); return; }
+  if (action === "availability") {
+    const volunteer = volunteersById.get(control.dataset.id);
+    await act(`/volunteers/${encodeURIComponent(volunteer.id)}/${volunteer.available === false ? "available" : "dropout"}`);
+  }
+  if (action === "volunteer-status") {
+    const volunteer = volunteersById.get(activeVolunteerId);
+    await act(`/volunteers/${encodeURIComponent(activeVolunteerId)}/${volunteer?.available === false ? "available" : "dropout"}`);
+  }
+  if (action === "deliver") await act(`/needs/${encodeURIComponent(control.dataset.id)}/deliver`);
+  if (action === "replan") await act("/solve");
+  if (action === "storm") await act("/storm");
+});
+
+function openReportPopup(lngLat) {
+  const form = document.createElement("form");
+  form.className = "popup-form";
+  form.innerHTML = `<strong>New shelter report</strong>
+    <label>Need<input name="item" value="blanket" maxlength="30" required></label>
+    <label>Quantity<input name="qty" type="number" value="10" min="1" max="500" required></label>
+    <label>Priority<select name="priority"><option value="2">Normal</option><option value="3">High</option><option value="4">Urgent</option><option value="5">Critical</option></select></label>
+    <label>Shelter / reporter<input name="reported_by" maxlength="60" placeholder="Shelter name"></label>
+    <label>Location details<textarea name="notes" maxlength="240" rows="2" placeholder="Landmark or safe meeting point"></textarea></label>
+    <button>Send report to NGO</button>`;
+  const popup = new maplibregl.Popup({ closeButton: true, maxWidth: "300px" }).setLngLat(lngLat).setDOMContent(form).addTo(map);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    const saved = await act("/needs", { item: form.elements.item.value, qty: form.elements.qty.value,
+      priority: form.elements.priority.value, reported_by: form.elements.reported_by.value,
+      notes: form.elements.notes.value, lat: lngLat.lat, lng: lngLat.lng });
+    if (saved) { popup.remove(); placingReport = false; renderWorkspace(); }
+    else button.disabled = false;
+  });
+}
+map.on("click", event => {
+  if (!placingReport || view !== "shelter" || !map.getLayer("core")) return;
+  const point = event.point, box = [[point.x - 12, point.y - 12], [point.x + 12, point.y + 12]];
+  if (map.queryRenderedFeatures(box, { layers: ["core"] }).length) return;
+  if (arcs.pickObject({ x: point.x, y: point.y, radius: 6 })) return;
+  openReportPopup(event.lngLat);
+});
+document.addEventListener("keydown", event => { if (event.key === "Escape" && placingReport) { placingReport = false; renderWorkspace(); } });
 map.on("load", async () => {
   try {
-    apply(await (await fetch(API + "/state")).json());
+    const response = await fetch(API + "/state");
+    if (!response.ok) throw new Error(response.status);
+    apply(await response.json());
   } catch {
-    document.getElementById("count").textContent =
-      "Could not load needs. Run: python app.py";
+    document.getElementById("connection").textContent = "Offline";
+    document.getElementById("workspace").innerHTML = panelHeader("Connection unavailable", "Can’t load the response plan", "Start the local app with python app.py, then reload this page.");
     return;
   }
   map.addSource("needs", { type: "geojson", data: toGeoJSON() });
   map.addLayer({ id: "glow", type: "circle", source: "needs",
-    paint: { "circle-color": color, "circle-radius": 28, "circle-blur": 1 } });
+    paint: { "circle-color": color, "circle-radius": 22, "circle-blur": 1 } });
   map.addLayer({ id: "core", type: "circle", source: "needs",
-    paint: { "circle-color": color, "circle-radius": 7,
-             "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
+    paint: { "circle-color": color, "circle-radius": 7, "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
   refresh();
-
-  map.on("click", "core", e => {
-    const need = needs.find(n => n.id === e.features[0].properties.id);
-    if (need.status === "delivered") return;
-    act(`/needs/${need.id}/deliver`);
-    map.flyTo({ center: [need.lng, need.lat], zoom: 14, bearing: 20, duration: 2500 });
+  map.on("click", "core", event => {
+    const need = needsById.get(event.features[0].properties.id);
+    if (!need) return;
+    map.flyTo({ center: [need.lng, need.lat], zoom: 14, duration: 1000 });
+    if (view === "ngo") showToast(`${need.item}: ${need.status} · priority ${need.priority || 2}`);
   });
-  map.on("mouseenter", "core", () => map.getCanvas().style.cursor = "pointer");
-  map.on("mouseleave", "core", () => map.getCanvas().style.cursor = "");
-
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    (function pulse(t = 0) {
-      map.setPaintProperty("glow", "circle-radius", 28 + 8 * Math.sin(t / 500));
+  map.on("mouseenter", "core", () => map.getCanvas().style.cursor = placingReport ? "crosshair" : "pointer");
+  map.on("mouseleave", "core", () => map.getCanvas().style.cursor = placingReport ? "crosshair" : "");
+  if (!reducedMotion) {
+    let lastPulse = 0;
+    (function pulse(now = 0) {
+      if (!document.hidden && now - lastPulse > 90) {
+        map.setPaintProperty("glow", "circle-radius", 22 + 4 * Math.sin(now / 650));
+        lastPulse = now;
+      }
       requestAnimationFrame(pulse);
     })();
   }

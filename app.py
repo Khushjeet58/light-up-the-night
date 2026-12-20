@@ -32,12 +32,15 @@ class Handler(SimpleHTTPRequestHandler):
                 item, qty = str(data["item"]).strip()[:30], int(data["qty"])
                 priority = int(data.get("priority", 2))
                 lat, lng = float(data["lat"]), float(data["lng"])
-                if not item or not 0 < qty <= 500 or not 1 <= priority <= 5:
+                if (not item or not 0 < qty <= 500 or not 1 <= priority <= 5
+                        or not -90 <= lat <= 90 or not -180 <= lng <= 180):
                     raise ValueError
             except (KeyError, TypeError, ValueError):
                 return self.send_error(400)
             state["needs"].append({"id": f"n{len(needs) + 1}", "lat": lat, "lng": lng,
                 "item": item, "qty": qty, "priority": priority,
+                "reported_by": str(data.get("reported_by", "")).strip()[:60],
+                "notes": str(data.get("notes", "")).strip()[:240],
                 "status": "open", "volunteer_id": None})
             solve()
         elif parts == ["storm"]:

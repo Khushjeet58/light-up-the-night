@@ -12,7 +12,10 @@ This is a prototype. All requests, volunteers and centres are sample data.
 - Respects carrying capacity, centre stock, route time limits and urgent deadlines
 - Replans when a volunteer drops out, keeping completed deliveries on record
 - **Storm** adds 15 urgent requests and 4 backup volunteers at once
-- Tap a blue light to mark it delivered, a route to drop that volunteer, or the map to add a request
+- Shelter workspace: pin a need, set its priority and include shelter or landmark details
+- NGO workspace: review open reports, routes and volunteer availability, then rebuild dispatch
+- Volunteer workspace: select a volunteer, follow their route and confirm deliveries
+- The role switch is a prototype workflow selector, not sign-in or access control
 
 ## Architecture
 
@@ -63,7 +66,7 @@ Put the resulting API URL in the `const API` line of `index.html`, then deploy t
 
 ## Limitations
 
-- Distances are straight lines at an assumed 30 km/h, not road routes
+- Road distances, travel times and map paths use OSRM via `OSRM_BASE_URL` (defaults to the public OSRM demo server); if routing is unreachable, the planner falls back to straight-line distances and paths
 - Moving dots are an animation, not live volunteer tracking
 - No sign-in: anyone with the API address can change or reset the data
 - A real deployment needs verified requests, privacy protections and a partner NGO

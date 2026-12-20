@@ -1,4 +1,10 @@
+import json
 import math
+import os
+from functools import lru_cache
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 
@@ -9,6 +15,7 @@ SERVICE_MINUTES = 5
 REASSIGNMENT_PENALTY_METRES = 5_000
 DISTANCE_COST_SCALE = 1
 URGENT_DEADLINES_MINUTES = {4: 150, 5: 90}
+ROUTING_URL = os.environ.get("OSRM_BASE_URL", "https://router.project-osrm.org").rstrip("/")
 
 
 def _distance_metres(first, second):
@@ -18,6 +25,73 @@ def _distance_metres(first, second):
     haversine = (math.sin(delta_lat / 2) ** 2
                  + math.cos(lat1) * math.cos(lat2) * math.sin(delta_lon / 2) ** 2)
     return int(6_371_000 * 2 * math.asin(math.sqrt(haversine)))
+
+
+@lru_cache(maxsize=8)
+def _road_table_cached(coordinates):
+    locations = [{"lng": lng, "lat": lat} for lng, lat in coordinates]
+    count = len(locations)
+    distances = [[None] * count for _ in range(count)]
+    durations = [[None] * count for _ in range(count)]
+    chunk_size = 50
+    try:
+        for source_start in range(0, count, chunk_size):
+            sources = list(range(source_start, min(source_start + chunk_size, count)))
+            for destination_start in range(0, count, chunk_size):
+                destinations = list(range(destination_start,
+                                          min(destination_start + chunk_size, count)))
+                coordinates = [locations[index] for index in sources + destinations]
+                coordinate_text = ";".join(
+                    f'{point["lng"]:.6f},{point["lat"]:.6f}' for point in coordinates)
+                query = urlencode({
+                    "annotations": "distance,duration",
+                    "sources": ";".join(map(str, range(len(sources)))),
+                    "destinations": ";".join(
+                        str(index) for index in range(len(sources), len(coordinates))),
+                })
+                url = f"{ROUTING_URL}/table/v1/driving/{coordinate_text}?{query}"
+                with urlopen(url, timeout=8) as response:
+                    table = json.load(response)
+                for row_index, source in enumerate(sources):
+                    for column_index, destination in enumerate(destinations):
+                        distances[source][destination] = table["distances"][row_index][column_index]
+                        durations[source][destination] = table["durations"][row_index][column_index]
+    except (OSError, URLError, KeyError, TypeError, ValueError):
+        return None, None
+    return distances, durations
+
+
+def _road_table(locations):
+    unique = []
+    indexes = []
+    coordinate_indexes = {}
+    for point in locations:
+        coordinate = (round(point["lng"], 6), round(point["lat"], 6))
+        if coordinate not in coordinate_indexes:
+            coordinate_indexes[coordinate] = len(unique)
+            unique.append(coordinate)
+        indexes.append(coordinate_indexes[coordinate])
+    distances, durations = _road_table_cached(tuple(unique))
+    return distances, durations, indexes
+
+
+@lru_cache(maxsize=128)
+def _road_geometry_cached(coordinates):
+    coordinate_text = ";".join(f"{lng:.6f},{lat:.6f}" for lng, lat in coordinates)
+    url = (f"{ROUTING_URL}/route/v1/driving/{coordinate_text}?"
+           "overview=full&geometries=geojson&steps=false")
+    try:
+        with urlopen(url, timeout=8) as response:
+            result = json.load(response)
+        return result["routes"][0]["geometry"]["coordinates"]
+    except (OSError, URLError, IndexError, KeyError, TypeError, ValueError):
+        return None
+
+
+def _road_geometry(stops):
+    coordinates = tuple((round(stop["lng"], 6), round(stop["lat"], 6))
+                        for stop in stops)
+    return _road_geometry_cached(coordinates)
 
 
 def _priority(need):
@@ -133,6 +207,7 @@ def solve(state, time_limit_seconds=5):
             pairs_by_centre_item.setdefault((centre["id"], item), []).append(pickup_node)
 
     starts = list(range(len(volunteers)))
+    road_distances, road_durations, road_indexes = _road_table(locations)
     manager = pywrapcp.RoutingIndexManager(len(locations), len(volunteers), starts, starts)
     routing = pywrapcp.RoutingModel(manager)
     routing_solver = routing.solver()
@@ -141,9 +216,22 @@ def solve(state, time_limit_seconds=5):
     def node_distance(from_index, to_index):
         if routing.IsEnd(to_index):
             return 0
-        first = locations[manager.IndexToNode(from_index)]
-        second = locations[manager.IndexToNode(to_index)]
-        return _distance_metres(first, second)
+        first_node = manager.IndexToNode(from_index)
+        second_node = manager.IndexToNode(to_index)
+        road_from, road_to = road_indexes[first_node], road_indexes[second_node]
+        if road_distances and road_distances[road_from][road_to] is not None:
+            return int(road_distances[road_from][road_to])
+        return _distance_metres(locations[first_node], locations[second_node])
+
+    def node_duration(from_index, to_index):
+        if routing.IsEnd(to_index):
+            return 0
+        first_node = manager.IndexToNode(from_index)
+        second_node = manager.IndexToNode(to_index)
+        road_from, road_to = road_indexes[first_node], road_indexes[second_node]
+        if road_durations and road_durations[road_from][road_to] is not None:
+            return int(road_durations[road_from][road_to])
+        return int(node_distance(from_index, to_index) / AVERAGE_SPEED_MPS)
 
     for vehicle_index, volunteer in enumerate(volunteers):
         volunteer_id = volunteer["id"]
@@ -161,14 +249,12 @@ def solve(state, time_limit_seconds=5):
         routing.SetArcCostEvaluatorOfVehicle(callback_index, vehicle_index)
 
     time_callback_index = routing.RegisterTransitCallback(
-        lambda from_index, to_index: int(node_distance(from_index, to_index)
-                                         / AVERAGE_SPEED_MPS)
+        lambda from_index, to_index: node_duration(from_index, to_index)
         + (SERVICE_MINUTES * 60 if manager.IndexToNode(from_index) in node_data else 0))
     route_limits = [int(v.get("max_route_minutes", DEFAULT_ROUTE_LIMIT_MINUTES)) * 60
                     for v in volunteers]
     routing.AddDimensionWithVehicleCapacity(time_callback_index, 0, route_limits, True, "Time")
     time_dimension = routing.GetDimensionOrDie("Time")
-    time_dimension.SetGlobalSpanCostCoefficient(100)
 
     distance_callback_index = routing.RegisterTransitCallback(node_distance)
     routing.AddDimension(distance_callback_index, 0, 1_000_000_000, True, "Distance")
@@ -224,7 +310,6 @@ def solve(state, time_limit_seconds=5):
             if priority >= 4:
                 time_dimension.CumulVar(drop_index).SetMax(
                     URGENT_DEADLINES_MINUTES[priority] * 60)
-            time_dimension.SetCumulVarSoftUpperBound(drop_index, 0, priority * 2)
             drop_indices.append(drop_index)
         if drop_indices:
             routing.AddDisjunction(drop_indices, penalty, 1)
@@ -275,7 +360,9 @@ def solve(state, time_limit_seconds=5):
             end_index = routing.End(vehicle_index)
             distance_metres = solution.Value(distance_dimension.CumulVar(end_index))
             duration_seconds = solution.Value(time_dimension.CumulVar(end_index))
+            geometry = _road_geometry(stops)
             routes.append({"volunteer_id": volunteer["id"], "stops": stops,
+                           "geometry": geometry,
                            "distance_metres": distance_metres,
                            "duration_minutes": round(duration_seconds / 60, 1)})
 

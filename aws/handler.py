@@ -49,10 +49,13 @@ def change(state, parts, event):
         item, qty = str(data["item"]).strip()[:30], int(data["qty"])
         priority = int(data.get("priority", 2))
         lat, lng = float(data["lat"]), float(data["lng"])
-        if not item or not 0 < qty <= 500 or not 1 <= priority <= 5 or len(needs) >= 100:
+        if (not item or not 0 < qty <= 500 or not 1 <= priority <= 5
+                or not -90 <= lat <= 90 or not -180 <= lng <= 180 or len(needs) >= 100):
             raise ValueError
         state["needs"].append({"id": f"n{len(needs) + 1}", "lat": lat, "lng": lng,
             "item": item, "qty": qty, "priority": priority,
+            "reported_by": str(data.get("reported_by", "")).strip()[:60],
+            "notes": str(data.get("notes", "")).strip()[:240],
             "status": "open", "volunteer_id": None})
     elif len(parts) == 3 and parts[0] == "volunteers" and parts[2] in ("dropout", "available"):
         volunteer = next((v for v in state["volunteers"] if v["id"] == parts[1]), None)
