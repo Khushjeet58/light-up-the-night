@@ -239,9 +239,28 @@ const map = new maplibregl.Map({
   container: "map",
   style: {
     version: 8,
-    sources: {},
-    layers: [{ id: "background", type: "background",
-      paint: { "background-color": "#101919" } }],
+    sources: {
+      osm: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        attribution: "© OpenStreetMap contributors"
+      }
+    },
+    layers: [
+      {
+        id: "background",
+        type: "background",
+        paint: { "background-color": "#101919" }
+      },
+      {
+        id: "osm-tiles",
+        type: "raster",
+        source: "osm",
+        minzoom: 0,
+        maxzoom: 19
+      }
+    ]
   },
   center: [73.0180, 26.2800], zoom: 12.5, pitch: 0
 });

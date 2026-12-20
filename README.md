@@ -93,7 +93,6 @@ The Shelter API response contains only reports created by that authenticated acc
 
 ## Limitations
 
-- The map uses an offline coordinate grid when external basemap tiles are unavailable; grid lines are not streets, while colored routes use returned road geometry
 - Road distances, travel times and map paths use OSRM via `OSRM_BASE_URL` (defaults to the public OSRM demo server); if routing is unreachable, the planner falls back to straight-line distances and paths
 - Moving dots are an animation, not live volunteer tracking
 - The current live demo has not been migrated to the Cognito stack yet; do not use its public API for operational or identifying data
