@@ -801,8 +801,6 @@ syncState(false, true).then(loaded => {
   document.getElementById("connection").textContent = "Live plan";
   renderWorkspace();
   drawArcs();
-  setInterval(() => syncState(), 15000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncState(); });
   initializeMapLayers();
 });
 }
