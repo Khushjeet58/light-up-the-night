@@ -1,0 +1,11 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - mkdir -p dist
+        - cp index.html auth.js dist/
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
