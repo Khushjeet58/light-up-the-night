@@ -226,11 +226,12 @@
     </form>
   </section>
 </div>
+<script src="./runtime-config.js"></script>
 <script type="module">
 import { authenticateRole } from "./auth.js";
 
 const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(location.hostname);
-const COGNITO_CONFIG = { userPoolId: "", userPoolClientId: "", domain: "" };
+const COGNITO_CONFIG = window.LIGHT_UP_CONFIG?.cognito || { userPoolId: "", userPoolClientId: "", domain: "" };
 const identity = await authenticateRole(COGNITO_CONFIG, isLocalDevelopment);
 if (identity) {
 const maplibregl = window.maplibregl;
@@ -266,7 +267,7 @@ const map = new maplibregl.Map({
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 // Paste your ApiUrl here after sam deploy (no trailing slash).
-const API = ["localhost", "127.0.0.1"].includes(location.hostname) ? "" : "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com";
+const API = ["localhost", "127.0.0.1"].includes(location.hostname) ? "" : (window.LIGHT_UP_CONFIG?.apiUrl || "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com");
 const isDemoMode = isLocalDevelopment;
 let needs = [], volunteers = [], routes = [], centres = [], metrics = {};
 const view = identity.role.toLowerCase();
