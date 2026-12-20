@@ -3,8 +3,7 @@ frontend:
   phases:
     build:
       commands:
-        - mkdir -p dist
-        - cp index.html auth.js dist/
+        - node scripts/build-amplify.mjs
   artifacts:
     baseDirectory: dist
     files:
