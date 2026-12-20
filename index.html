@@ -450,8 +450,28 @@ function toGeoJSON() {
     properties: { id: n.id, status: n.status }
   }))};
 }
+function routesToGeoJSON() {
+  return {
+    type: "FeatureCollection",
+    features: routes.map(route => {
+      const coordinates = path(route).filter(point =>
+        Array.isArray(point) && point.length >= 2
+        && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1]))
+      );
+      const volunteerIndex = volunteers.findIndex(v => v.id === route.volunteer_id);
+      const color = ["#ffd166", "#06d6a0", "#ef476f", "#b48cff", "#ffffff", "#ff8c42"]
+        [Math.max(0, volunteerIndex) % 6];
+      return {
+        type: "Feature",
+        geometry: { type: "LineString", coordinates },
+        properties: { volunteer_id: route.volunteer_id, color }
+      };
+    }).filter(feature => feature.geometry.coordinates.length >= 2)
+  };
+}
 function refresh() {
   if (map.getSource("needs")) map.getSource("needs").setData(toGeoJSON());
+  if (map.getSource("route-paths")) map.getSource("route-paths").setData(routesToGeoJSON());
   drawArcs();
   document.getElementById("connection").textContent = "Live plan";
   renderWorkspace();
@@ -770,6 +790,13 @@ function initializeMapLayers() {
   if (!stateReady || !mapReady || mapLayersReady) return;
   mapLayersReady = true;
   map.addSource("needs", { type: "geojson", data: toGeoJSON() });
+  map.addSource("route-paths", { type: "geojson", data: routesToGeoJSON() });
+  map.addLayer({ id: "route-halo-map", type: "line", source: "route-paths",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 10, "line-opacity": 0.28 } });
+  map.addLayer({ id: "route-lines-map", type: "line", source: "route-paths",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 4, "line-opacity": 0.98 } });
   map.addLayer({ id: "glow", type: "circle", source: "needs",
     paint: { "circle-color": color, "circle-radius": 22, "circle-blur": 1 } });
   map.addLayer({ id: "core", type: "circle", source: "needs",
