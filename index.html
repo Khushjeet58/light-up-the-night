@@ -232,7 +232,7 @@ import { authenticateRole } from "./auth.js";
 
 const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(location.hostname);
 const COGNITO_CONFIG = window.LIGHT_UP_CONFIG?.cognito || { userPoolId: "", userPoolClientId: "", domain: "" };
-const identity = await authenticateRole(COGNITO_CONFIG, isLocalDevelopment);
+const identity = await authenticateRole(COGNITO_CONFIG, isLocalDevelopment, Boolean(window.LIGHT_UP_CONFIG?.publicDemo));
 if (identity) {
 const maplibregl = window.maplibregl;
 const deck = window.deck;
@@ -268,7 +268,7 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 // Paste your ApiUrl here after sam deploy (no trailing slash).
 const API = ["localhost", "127.0.0.1"].includes(location.hostname) ? "" : (window.LIGHT_UP_CONFIG?.apiUrl || "https://2ubg39369j.execute-api.ap-south-1.amazonaws.com");
-const isDemoMode = isLocalDevelopment;
+const isDemoMode = isLocalDevelopment || Boolean(identity?.isDemo);
 let needs = [], volunteers = [], routes = [], centres = [], metrics = {};
 const view = identity.role.toLowerCase();
 let activeVolunteerId = identity.volunteerId || "";
@@ -462,6 +462,10 @@ async function act(path, data) {
   status.textContent = "Updating plan";
   stateMutationInFlight += 1;
   try {
+    if (identity?.isDemo && !isLocalDevelopment) {
+      showToast("Public demo is read-only; no changes are sent to AWS.");
+      return false;
+    }
     const headers = await authHeaders(data ? { "Content-Type": "application/json" } : {});
     const res = await fetch(API + path, { method: "POST", headers, body: data && JSON.stringify(data) });
     if (!res.ok) throw new Error(res.status);
@@ -492,6 +496,14 @@ async function syncState(render = true, initial = false) {
   if (stateLoading || stateMutationInFlight || (document.hidden && !initial)) return false;
   stateLoading = true;
   try {
+    if (identity?.isDemo && !isLocalDevelopment) {
+      const response = await fetch("./state.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status);
+      apply(await response.json());
+      document.getElementById("connection").textContent = "Demo data";
+      if (render) refresh();
+      return true;
+    }
     const headers = await authHeaders(stateEtag ? { "If-None-Match": stateEtag } : {});
     const response = await fetch(API + "/state", { headers });
     if (response.status === 304) return true;
